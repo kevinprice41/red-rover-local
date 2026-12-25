@@ -37,6 +37,11 @@ aws_s3 mb "s3://${ENVIRONMENT_BUCKET}" >/dev/null 2>&1 || true
 if [ -d /corpus/documentation/foundation ]; then
   aws_s3 sync --delete /corpus/documentation/foundation/ "s3://${FOUNDATION_BUCKET}/documentation/foundation/"
 fi
+for layer in clients industries; do
+  if [ -d "/corpus/documentation/$layer" ]; then
+    aws_s3 sync "/corpus/documentation/$layer/" "s3://${FOUNDATION_BUCKET}/documentation/$layer/"
+  fi
+done
 if [ -d /corpus/documentation/products ]; then
   aws_s3 sync --delete /corpus/documentation/products/ "s3://${PRODUCT_BUCKET}/documentation/products/"
 fi

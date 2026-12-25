@@ -136,7 +136,7 @@ export const STAGES: Record<Exclude<AgentId, "planner">, StageContract> = {
   design: {
     id: "design",
     name: "Design",
-    workflow: "factory.design@1",
+    workflow: "factory.design@2",
     defaultCollection: "product-design",
     reads: ["product", "clients", "industries", "policies", "organizations", "groups", "users", "roles", "permissions", "features", "objectives", "journeys", "interactions", "preferences", "outcomes", "requirements", "product-design", "components", "registry/components"],
     writes: ["product-design", "components"],
@@ -179,7 +179,7 @@ export const STAGES: Record<Exclude<AgentId, "planner">, StageContract> = {
 
 export const AGENT_CHIPS: { id: AgentId; label: string; workflow?: string }[] = [
   { id: "discovery", label: "Product discovery", workflow: "factory.discovery@1" },
-  { id: "design", label: "Design", workflow: "factory.design@1" },
+  { id: "design", label: "Design", workflow: "factory.design@2" },
   { id: "architecture", label: "Architecture", workflow: "factory.architecture@1" },
   { id: "planner", label: "Planner" },
 ];

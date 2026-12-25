@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { request, scopePayload } from "../api";
+import roverAgent from "../assets/rover-agent.png";
 import { DocumentCard } from "../components/DocumentCard";
 import { ScopeDial } from "../components/ScopeDial";
 import { hubIdFor, lakeKey, nextLocalId, wrapHubDocument } from "../lib/documents";
@@ -227,15 +228,13 @@ export function ChatPage() {
     <>
       <div className="page-head">
         <p className="kicker">Chat</p>
-        <h1>Experiment with the harness</h1>
+        <h1>Agent chat</h1>
         <p className="lede">
-          Dial a namespace, pin a platform agent, attach documents into that scope, and talk to the run. Discovery files
-          world knowledge about the client and industry, then evidence and requirements. Design and architecture read
-          those world policies. A completed run can be saved as an evaluation.
+          Choose a namespace and an agent to start a run. Attach source documents or save a completed run as an evaluation.
         </p>
       </div>
       <ScopeDial />
-      <div className="chip-row" style={{ marginBottom: 14 }}>
+      <div className="agent-picker" role="group" aria-label="Agent">
         {AGENT_CHIPS.map((chip) => (
           <button
             key={chip.id}
@@ -246,12 +245,13 @@ export function ChatPage() {
             {chip.label}
           </button>
         ))}
-        <button className="ghost" type="button" onClick={() => store.resetConversation()}>
-          New conversation
-        </button>
       </div>
       <div className="chat-layout">
         <section className="pane">
+          <header className="conversation-head">
+            <h2>Conversation</h2>
+            <button className="ghost" type="button" onClick={() => store.resetConversation()}>New conversation</button>
+          </header>
           <div className="thread">
             {store.messages.length ? (
               store.messages.map((message) => (
@@ -260,10 +260,11 @@ export function ChatPage() {
                 </div>
               ))
             ) : (
-              <p className="muted">
-                Ask the harness to discover the client and industry, design the product, or architect against the dialed
-                scope.
-              </p>
+              <div className="chat-empty">
+                <img src={roverAgent} width="64" height="64" alt="" />
+                <strong>What would you like to work on?</strong>
+                <p>Describe a goal for the selected agent.</p>
+              </div>
             )}
           </div>
           {store.currentRun?.status === "waiting" ? (
@@ -274,7 +275,7 @@ export function ChatPage() {
                 void resume();
               }}
             >
-              <label className="muted">{store.currentRun.waiting?.prompt || "The run needs a caller answer."}</label>
+              <label className="muted" htmlFor="run-answer">{store.currentRun.waiting?.prompt || "The run needs a caller answer."}</label>
               {(store.currentRun.waiting?.choices || []).length ? (
                 <div className="chip-row">
                   {(store.currentRun.waiting?.choices || []).map((choice) => (
@@ -285,7 +286,7 @@ export function ChatPage() {
                 </div>
               ) : null}
               <div className="composer-row">
-                <textarea value={answer} onChange={(event) => setAnswer(event.target.value)} rows={3} />
+                <textarea id="run-answer" value={answer} onChange={(event) => setAnswer(event.target.value)} rows={3} />
                 <button className="primary" type="submit" disabled={busy}>
                   Continue
                 </button>
@@ -310,13 +311,13 @@ export function ChatPage() {
                     ))}
                   </select>
                 </label>
-                <label className="ghost" style={{ padding: "8px 12px", borderRadius: 10 }}>
+                <label className="attachment-control">
                   Attach Markdown or text
                   <input
                     type="file"
                     accept=".md,.txt,text/markdown,text/plain"
                     multiple
-                    hidden
+                    className="visually-hidden"
                     onChange={(event) => {
                       void attachFiles(event.target.files);
                       event.target.value = "";
@@ -326,6 +327,7 @@ export function ChatPage() {
               </div>
               <div className="composer-row">
                 <textarea
+                  aria-label="Run goal"
                   value={draft}
                   onChange={(event) => setDraft(event.target.value)}
                   placeholder="Describe the goal for this scoped run"

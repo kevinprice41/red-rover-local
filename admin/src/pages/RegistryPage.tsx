@@ -48,7 +48,7 @@ export function RegistryPage() {
   const [alignments, setAlignments] = useState<Record<string, AlignResult>>({});
   const [queryMode, setQueryMode] = useState<"search" | "dial" | "list">("search");
   const [query, setQuery] = useState("design");
-  const [queryRef, setQueryRef] = useState("factory.design@1");
+  const [queryRef, setQueryRef] = useState("factory.design@2");
   const [queryKind, setQueryKind] = useState("workflow");
   const [queryResult, setQueryResult] = useState<unknown>(null);
   const [queryError, setQueryError] = useState("");

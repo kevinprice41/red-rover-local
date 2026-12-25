@@ -158,7 +158,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCollection(defaultCollectionForAgent(next));
     if (next === "planner") setWorkflow("");
     else if (next === "discovery") setWorkflow("factory.discovery@1");
-    else if (next === "design") setWorkflow("factory.design@1");
+    else if (next === "design") setWorkflow("factory.design@2");
     else setWorkflow("factory.architecture@1");
   };
 

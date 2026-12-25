@@ -591,6 +591,7 @@ const types = {
   ".css": "text/css; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".svg": "image/svg+xml",
+  ".png": "image/png",
   ".json": "application/json; charset=utf-8",
   ".map": "application/json; charset=utf-8",
   ".woff2": "font/woff2",
