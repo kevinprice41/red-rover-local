@@ -1,0 +1,7 @@
+.data/
+.env
+.env.inference
+admin/node_modules/
+admin/dist/
+*.log
+.DS_Store

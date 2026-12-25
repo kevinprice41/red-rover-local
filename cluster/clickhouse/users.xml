@@ -1,0 +1,18 @@
+<clickhouse>
+  <profiles>
+    <readonly>
+      <readonly>1</readonly>
+    </readonly>
+  </profiles>
+  <users>
+    <!-- Application users are created by Job clickhouse-migrate so GRANT can
+         update them. users.xml storage is readonly. -->
+    <schema_migrator>
+      <password>local-schema-migrator</password>
+      <access_management>1</access_management>
+      <networks><ip>::/0</ip></networks>
+      <profile>default</profile>
+      <quota>default</quota>
+    </schema_migrator>
+  </users>
+</clickhouse>

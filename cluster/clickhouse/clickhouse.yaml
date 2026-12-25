@@ -1,0 +1,156 @@
+# Local stand-in for the Altinity ClickHouseInstallation.
+# One installation in namespace data. Service name matches the cluster contract:
+# clickhouse-data.data.svc.cluster.local
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: clickhouse
+  namespace: data
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clickhouse-users
+  namespace: data
+type: Opaque
+stringData:
+  product_writer: local-product-writer
+  telemetry_writer: local-telemetry-writer
+  audit_writer: local-audit-writer
+  exporter: local-exporter
+  grafana: local-grafana
+  loom_writer: local-loom-writer
+  knowledge_writer: local-knowledge-writer
+  knowledge_reader: local-knowledge-reader
+  agents_writer: local-agents-writer
+  agents_reader: local-agents-reader
+  evals_writer: local-evals-writer
+  evals_reader: local-evals-reader
+  backup: local-backup
+  schema_migrator: local-schema-migrator
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clickhouse-users
+  namespace: knowledge
+type: Opaque
+stringData:
+  loom_writer: local-loom-writer
+  knowledge_writer: local-knowledge-writer
+  knowledge_reader: local-knowledge-reader
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clickhouse-users
+  namespace: agents
+type: Opaque
+stringData:
+  agents_writer: local-agents-writer
+  agents_reader: local-agents-reader
+  evals_writer: local-evals-writer
+  evals_reader: local-evals-reader
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: clickhouse-users
+  namespace: observability
+type: Opaque
+stringData:
+  telemetry_writer: local-telemetry-writer
+  audit_writer: local-audit-writer
+  grafana: local-grafana
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: clickhouse-data
+  namespace: data
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 10Gi
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: clickhouse-data
+  namespace: data
+spec:
+  serviceName: clickhouse-data
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: clickhouse
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: clickhouse
+        app.kubernetes.io/part-of: data
+    spec:
+      serviceAccountName: clickhouse
+      containers:
+        - name: clickhouse
+          image: clickhouse/clickhouse-server:24.12
+          ports:
+            - name: http
+              containerPort: 8123
+            - name: native
+              containerPort: 9000
+          env:
+            - name: CLICKHOUSE_DB
+              value: default
+            - name: CLICKHOUSE_USER
+              value: default
+            - name: CLICKHOUSE_PASSWORD
+              value: local-default
+            - name: CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT
+              value: "1"
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /ping
+              port: http
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/clickhouse
+            - name: users
+              mountPath: /etc/clickhouse-server/users.d/users.xml
+              subPath: users.xml
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: clickhouse-data
+        - name: users
+          configMap:
+            name: clickhouse-users-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: clickhouse-data
+  namespace: data
+spec:
+  selector:
+    app.kubernetes.io/name: clickhouse
+  ports:
+    - name: http
+      port: 8123
+      targetPort: http
+      nodePort: 30123
+    - name: native
+      port: 9000
+      targetPort: native
+  type: NodePort

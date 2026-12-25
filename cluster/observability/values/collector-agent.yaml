@@ -1,0 +1,98 @@
+# Local overlay of the GitOps collector-agent values, including JSON audit parse.
+fullnameOverride: collector-agent
+mode: daemonset
+image:
+  repository: otel/opentelemetry-collector-contrib
+tolerations:
+  - operator: Exists
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 128Mi
+clusterRole:
+  create: true
+  rules:
+    - apiGroups: [""]
+      resources: ["pods", "namespaces"]
+      verbs: ["get", "watch", "list"]
+    - apiGroups: ["apps"]
+      resources: ["replicasets"]
+      verbs: ["get", "list", "watch"]
+ports:
+  otlp:
+    enabled: false
+  otlp-http:
+    enabled: false
+  jaeger-compact:
+    enabled: false
+  jaeger-thrift:
+    enabled: false
+  jaeger-grpc:
+    enabled: false
+  zipkin:
+    enabled: false
+extraVolumes:
+  - name: varlogpods
+    hostPath:
+      path: /var/log/pods
+extraVolumeMounts:
+  - name: varlogpods
+    mountPath: /var/log/pods
+    readOnly: true
+presets:
+  logsCollection:
+    enabled: false
+config:
+  receivers:
+    otlp: null
+    jaeger: null
+    zipkin: null
+    prometheus: null
+    file_log:
+      include:
+        - /var/log/pods/*/*/*.log
+      exclude:
+        - /var/log/pods/observability-node_*/*/*.log
+      start_at: end
+      include_file_path: true
+      operators:
+        - type: container
+          id: container-parser
+        - type: json_parser
+          id: json-body
+          if: 'body matches "^\\s*\\{"'
+          parse_from: body
+          parse_to: attributes
+          on_error: send
+  processors:
+    batch: null
+    memory_limiter:
+      check_interval: 1s
+      limit_percentage: 75
+      spike_limit_percentage: 15
+    k8s_attributes:
+      extract:
+        metadata:
+          - k8s.namespace.name
+          - k8s.pod.name
+          - k8s.deployment.name
+  exporters:
+    debug: null
+    otlp_grpc:
+      endpoint: collector-gateway.observability.svc.cluster.local:4317
+      tls:
+        insecure: true
+      sending_queue:
+        enabled: true
+        batch:
+          enabled: true
+  service:
+    pipelines:
+      traces: null
+      metrics: null
+      logs:
+        receivers: [file_log]
+        processors: [memory_limiter, k8s_attributes]
+        exporters: [otlp_grpc]

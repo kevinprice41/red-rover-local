@@ -1,0 +1,74 @@
+# Host-side pieces of the local environment.
+# MinIO is the document store. The admin console is the local experimentation workbench.
+# The Kubernetes cluster itself is created by scripts/up.sh with k3d.
+name: red-rover-local
+
+services:
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-local-access}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-secret}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+
+  minio-seed:
+    image: amazon/aws-cli:latest
+    depends_on:
+      minio:
+        condition: service_started
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-local-access}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-secret}
+      FOUNDATION_BUCKET: red-rover-local-foundation
+      PRODUCT_BUCKET: red-rover-local-products
+      TELEMETRY_BUCKET: red-rover-local-telemetry
+      ENVIRONMENT_BUCKET: red-rover-local-environment
+    volumes:
+      - ${HUB_CORPUS:-../red-rover-hub/corpus}:/corpus:ro
+      - ./scripts/seed-lake.sh:/seed-lake.sh:ro
+    entrypoint: ["/bin/sh", "/seed-lake.sh"]
+    restart: "no"
+
+  admin:
+    build: ./admin
+    image: red-rover/local-admin:dev
+    ports:
+      - "4180:4180"
+    environment:
+      PORT: "4180"
+      HUB_URL: ${HUB_URL:-http://host.docker.internal:4177}
+      GATEWAY_URL: ${GATEWAY_URL:-http://host.docker.internal:8081}
+      PROJECTOR_URL: ${PROJECTOR_URL:-http://host.docker.internal:8082}
+      RUNTIME_URL: ${RUNTIME_URL:-http://host.docker.internal:8083}
+      HARNESS_URL: ${HARNESS_URL:-http://host.docker.internal:8080}
+      LITELLM_URL: ${LITELLM_URL:-http://host.docker.internal:4000}
+      CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://host.docker.internal:8123}
+      GRAFANA_URL: ${GRAFANA_URL:-http://host.docker.internal:3000}
+      PROMETHEUS_URL: ${PROMETHEUS_URL:-http://host.docker.internal:9090}
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_DEFAULT_PASSWORD:-local-default}
+      MINIO_URL: http://minio:9000
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-local-access}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-local-secret}
+      FOUNDATION_BUCKET: red-rover-local-foundation
+      PRODUCT_BUCKET: red-rover-local-products
+      HUB_DOCS: /docs/hub
+      GRAPH_DOCS: /docs/graph
+      HARNESS_DOCS: /docs/harness
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ../red-rover-hub/.docs:/docs/hub:ro
+      - ../red-rover-graph/.docs:/docs/graph:ro
+      - ../red-rover-agent-harness/.docs:/docs/harness:ro
+    depends_on:
+      minio:
+        condition: service_started
+
+volumes:
+  minio-data:
