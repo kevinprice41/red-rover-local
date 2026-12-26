@@ -5,7 +5,7 @@ import { DocumentCard } from "../components/DocumentCard";
 import { ScopeDial } from "../components/ScopeDial";
 import { hubIdFor, lakeKey, nextLocalId, wrapHubDocument } from "../lib/documents";
 import { applyEvalVersion, evaluationFromRun } from "../lib/evals";
-import { assistantText, runCitations, stepState, writtenDocuments } from "../lib/runs";
+import { assistantText, runCitations, stepState, waitingText, writtenDocuments } from "../lib/runs";
 import {
   AGENT_CHIPS,
   collectionsForAgent,
@@ -16,11 +16,15 @@ import {
 import { useStore } from "../store";
 import type { AttachedDocument, HubListDoc, RunRecord } from "../types";
 
+const SETTLED = new Set(["waiting", "completed", "failed", "cancelled"]);
+
+type RunEvent = { type?: string; stepId?: string; capability?: string; text?: string };
+
 async function loadRun(runId: string) {
   const run = await request<RunRecord>(`/api/harness/v1/runs/${encodeURIComponent(runId)}`);
-  let events: { type?: string; stepId?: string; capability?: string }[] = [];
+  let events: RunEvent[] = [];
   try {
-    const response = await fetch(`/api/harness/v1/runs/${encodeURIComponent(runId)}/events`);
+    const response = await fetch(`/api/harness/v1/runs/${encodeURIComponent(runId)}/events?follow=false`);
     const text = await response.text();
     events = text
       .split("\n")
@@ -30,6 +34,15 @@ async function loadRun(runId: string) {
     events = [];
   }
   return { run, events };
+}
+
+async function waitForRun(runId: string, onUpdate: (loaded: { run: RunRecord; events: RunEvent[] }) => void) {
+  for (;;) {
+    const loaded = await loadRun(runId);
+    onUpdate(loaded);
+    if (SETTLED.has(loaded.run.status)) return loaded;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
 }
 
 async function neighborhood(namespace: string, hubId: string) {
@@ -94,7 +107,14 @@ export function ChatPage() {
         method: "POST",
         body: JSON.stringify(body),
       });
-      const loaded = started.run_id ? await loadRun(started.run_id) : { run: started, events: [] };
+      store.setCurrentRun(started);
+      if (started.session_id) store.setSessionId(started.session_id);
+      const loaded = started.run_id
+        ? await waitForRun(started.run_id, ({ run, events }) => {
+            store.setCurrentRun(run);
+            store.setRunEvents(events);
+          })
+        : { run: started, events: [] };
       store.setCurrentRun(loaded.run);
       store.setRunEvents(loaded.events);
       if (loaded.run.session_id) store.setSessionId(loaded.run.session_id);
@@ -121,7 +141,13 @@ export function ChatPage() {
         method: "POST",
         body: JSON.stringify({ answer: answer.trim(), answers: { answer: answer.trim() }, choice: answer.trim() }),
       });
-      const loaded = resumed.run_id ? await loadRun(resumed.run_id) : { run: resumed, events: [] };
+      store.setCurrentRun(resumed);
+      const loaded = resumed.run_id
+        ? await waitForRun(resumed.run_id, ({ run, events }) => {
+            store.setCurrentRun(run);
+            store.setRunEvents(events);
+          })
+        : { run: resumed, events: [] };
       store.setCurrentRun(loaded.run);
       store.setRunEvents(loaded.events);
       store.setMessages((current) => [
@@ -266,6 +292,9 @@ export function ChatPage() {
                 <p>Describe a goal for the selected agent.</p>
               </div>
             )}
+            {busy && store.runEvents.at(-1)?.text ? (
+              <div className="bubble system">{store.runEvents.at(-1)?.text}</div>
+            ) : null}
           </div>
           {store.currentRun?.status === "waiting" ? (
             <form
@@ -275,7 +304,7 @@ export function ChatPage() {
                 void resume();
               }}
             >
-              <label className="muted" htmlFor="run-answer">{store.currentRun.waiting?.prompt || "The run needs a caller answer."}</label>
+              <label className="muted" htmlFor="run-answer">{waitingText(store.currentRun)}</label>
               {(store.currentRun.waiting?.choices || []).length ? (
                 <div className="chip-row">
                   {(store.currentRun.waiting?.choices || []).map((choice) => (

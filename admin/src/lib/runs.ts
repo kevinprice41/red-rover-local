@@ -37,8 +37,14 @@ export function writtenDocuments(run: RunRecord | null | undefined): WrittenDoc[
   return docs;
 }
 
+export function waitingText(run: RunRecord | null | undefined): string {
+  const questions = (run?.waiting?.questions || []).map((item) => item.prompt).filter(Boolean);
+  if (questions.length) return questions.join("\n\n");
+  return run?.waiting?.prompt || "This run needs information from the caller.";
+}
+
 export function assistantText(run: RunRecord): string {
-  if (run.status === "waiting") return run.waiting?.prompt || "This run needs information from the caller.";
+  if (run.status === "waiting") return waitingText(run);
   if (run.status === "failed") return run.error || "The run failed.";
   if (run.output?.statement) return run.output.statement;
   if (run.output?.result != null) return JSON.stringify(run.output.result, null, 2);

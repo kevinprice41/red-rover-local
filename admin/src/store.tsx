@@ -29,7 +29,7 @@ type Store = {
   setSessionId: (sessionId: string) => void;
   messages: ChatMessage[];
   currentRun: RunRecord | null;
-  runEvents: { type?: string; stepId?: string; capability?: string }[];
+  runEvents: { type?: string; stepId?: string; capability?: string; text?: string }[];
   setNamespace: (namespace: string) => void;
   setGeneration: (generation: number | null) => void;
   setAgent: (agent: AgentId) => void;
@@ -39,7 +39,7 @@ type Store = {
   detachDocument: (hubId: string) => void;
   setMessages: (messages: ChatMessage[] | ((current: ChatMessage[]) => ChatMessage[])) => void;
   setCurrentRun: (run: RunRecord | null) => void;
-  setRunEvents: (events: { type?: string; stepId?: string; capability?: string }[]) => void;
+  setRunEvents: (events: { type?: string; stepId?: string; capability?: string; text?: string }[]) => void;
   resetConversation: () => void;
   refreshScope: () => Promise<void>;
   refreshTrees: () => Promise<void>;
@@ -89,7 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [sessionId, setSessionId] = useState("");
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentRun, setCurrentRun] = useState<RunRecord | null>(null);
-  const [runEvents, setRunEvents] = useState<{ type?: string; stepId?: string; capability?: string }[]>([]);
+  const [runEvents, setRunEvents] = useState<{ type?: string; stepId?: string; capability?: string; text?: string }[]>([]);
 
   const refreshTrees = useCallback(async () => {
     const next = await loadTrees();
