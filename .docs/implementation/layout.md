@@ -1,0 +1,124 @@
+# Layout
+
+```text
+red-rover-local/
+  README.md
+  Makefile
+  .gitignore
+  .env.example
+  docker-compose.yml
+  scripts/
+  cluster/
+  admin/
+  .docs/
+```
+
+`.env` is gitignored. `.data/` is gitignored. `admin/node_modules/` and `admin/dist/` are gitignored. `.env.inference` is gitignored and is not read by the current scripts.
+
+## Root files
+
+| Path | Role |
+| --- | --- |
+| `README.md` | Entry point |
+| `Makefile` | `up`, `down`, `status`, `seed`, `logs` |
+| `.env.example` | Local MinIO, ClickHouse, cluster name, LiteLLM key, optional provider credentials |
+| `docker-compose.yml` | MinIO, seed, admin |
+| `.gitignore` | `.data/`, `.env`, `.env.inference`, admin artifacts, logs |
+
+## Scripts
+
+| Path | Role |
+| --- | --- |
+| `scripts/up.sh` | Full bootstrap |
+| `scripts/down.sh` | Delete cluster and stop Compose |
+| `scripts/status.sh` | Compose, pods, selected health URLs |
+| `scripts/require.sh` | Require docker, kubectl, k3d, helm, and a running Docker daemon |
+| `scripts/seed-lake.sh` | Create buckets and sync hub corpus |
+| `scripts/import-image.sh` | `docker save` into the k3d node with `ctr import` |
+| `scripts/install-observability.sh` | Helm install of the local observability stack |
+| `scripts/apply-inference-secret.sh` | Create LiteLLM secrets from `.env` |
+
+## Cluster
+
+| Path | Role |
+| --- | --- |
+| `cluster/k3d.yaml` | Cluster `red-rover`, API port 6550, host port maps |
+| `cluster/kustomization.yaml` | Namespaces, knowledge and harness ConfigMaps, ClickHouse, inference |
+| `cluster/namespaces.yaml` | Eight namespaces |
+| `cluster/config/knowledge-storage.yaml` | Local knowledge ConfigMap |
+| `cluster/config/harness.yaml` | Local harness ConfigMap |
+| `cluster/clickhouse/kustomization.yaml` | ClickHouse objects and generated ConfigMaps |
+| `cluster/clickhouse/clickhouse.yaml` | ServiceAccount, secrets, PVC, StatefulSet, Service |
+| `cluster/clickhouse/users.xml` | `schema_migrator` only |
+| `cluster/clickhouse/migrate.yaml` | Job `clickhouse-migrate` |
+| `cluster/clickhouse/migrate.sh` | Wait, ensure users, apply numbered SQL |
+| `cluster/clickhouse/migrations/000_users.sql` | Application users |
+| `cluster/clickhouse/migrations/001_databases.sql` | Core databases |
+| `cluster/clickhouse/migrations/002_loom.sql` | Loom tables |
+| `cluster/clickhouse/migrations/003_knowledge.sql` | Knowledge tables |
+| `cluster/clickhouse/migrations/004_grants.sql` | Core grants |
+| `cluster/clickhouse/migrations/005_agents.sql` | Agents database and tables |
+| `cluster/clickhouse/migrations/006_agents_grants.sql` | Agents grants |
+| `cluster/clickhouse/migrations/007_evals.sql` | Evals database and tables |
+| `cluster/clickhouse/migrations/008_evals_grants.sql` | Evals grants |
+| `cluster/clickhouse/migrations/009_otel_writer_select.sql` | Collector SELECT grants |
+| `cluster/clickhouse/migrations/010_run_events.sql` | `agents.run_events` |
+| `cluster/inference/kustomization.yaml` | LiteLLM objects and config ConfigMap |
+| `cluster/inference/litellm.yaml` | LiteLLM Deployment and Service |
+| `cluster/inference/config.yaml` | Model aliases and audit callback |
+| `cluster/inference/audit_callback.py` | Usage audit JSON to stdout |
+| `cluster/hub/kustomization.yaml` | Hub objects in `apps` |
+| `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, Service |
+| `cluster/observability/kustomization.yaml` | Grafana secret and audit dashboard |
+| `cluster/observability/secrets.yaml` | Grafana admin Secret |
+| `cluster/observability/dashboards.yaml` | Audit dashboard ConfigMap |
+| `cluster/observability/values/monitoring.yaml` | kube-prometheus-stack values |
+| `cluster/observability/values/loki.yaml` | Loki values |
+| `cluster/observability/values/tempo.yaml` | Tempo values |
+| `cluster/observability/values/collector-gateway.yaml` | Collector gateway values |
+| `cluster/observability/values/collector-agent.yaml` | Collector agent values |
+| `cluster/observability/values/node-exporter.yaml` | Node exporter values |
+
+`cluster/kustomization.yaml` does not include `cluster/hub`. `up.sh` applies hub after the image is built.
+
+## Admin
+
+| Path | Role |
+| --- | --- |
+| `admin/package.json` | `red-rover-local-admin`. Scripts: dev, build, preview |
+| `admin/package-lock.json` | Lockfile used by the image `npm ci` |
+| `admin/Dockerfile` | Node 22 build, then `node server.mjs` |
+| `admin/.dockerignore` | Excludes `node_modules` and `dist` |
+| `admin/server.mjs` | Static UI, proxies, status, ontology, observability, design docs |
+| `admin/vite.config.ts` | Dev server 4181 proxies `/api` to 4180 |
+| `admin/index.html` | Workbench HTML shell |
+| `admin/tsconfig.json` | TypeScript config |
+| `admin/src/main.tsx` | React mount |
+| `admin/src/App.tsx` | Hash routes and nav |
+| `admin/src/store.tsx` | Status, product trees, registry dial, chat session |
+| `admin/src/api.ts` | JSON fetch helper and scope payload |
+| `admin/src/types.ts` | Workbench record types |
+| `admin/src/styles.css` | Workbench styles |
+| `admin/src/vite-env.d.ts` | Vite client types |
+| `admin/src/pages/ChatPage.tsx` | Chat, attach, resume, save evaluation |
+| `admin/src/pages/RegistryPage.tsx` | Capability graph and registry queries |
+| `admin/src/pages/KnowledgePage.tsx` | Product graph and document reader |
+| `admin/src/pages/OntologyPage.tsx` | Foundation and product ontology |
+| `admin/src/pages/DesignPage.tsx` | Sibling `.docs` reader |
+| `admin/src/pages/EvaluationsPage.tsx` | Evaluation definitions and executions |
+| `admin/src/pages/ObservabilityPage.tsx` | Sampled telemetry |
+| `admin/src/pages/AuditPage.tsx` | Audit rows |
+| `admin/src/lib/documents.ts` | Attach wrap, hub ids, Markdown render |
+| `admin/src/lib/runs.ts` | Run text, citations, step state |
+| `admin/src/lib/evals.ts` | Evaluation payload from a completed run |
+| `admin/src/lib/stages.ts` | Collections, stages, knowledge layers |
+| `admin/src/components/ScopeDial.tsx` | Namespace and generation |
+| `admin/src/components/DocumentCard.tsx` | Attached or written document card |
+| `admin/src/assets/red-rover.png` | Wordmark |
+| `admin/src/assets/rover-agent.png` | Chat empty-state image and favicon |
+
+## Package dependencies
+
+Admin runtime: React, React DOM, `@xyflow/react`.
+
+Admin dev: TypeScript, Vite, React plugin, React types.
