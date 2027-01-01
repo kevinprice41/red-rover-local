@@ -50,6 +50,11 @@ services:
       CLICKHOUSE_URL: ${CLICKHOUSE_URL:-http://host.docker.internal:8123}
       GRAFANA_URL: ${GRAFANA_URL:-http://host.docker.internal:3000}
       PROMETHEUS_URL: ${PROMETHEUS_URL:-http://host.docker.internal:9090}
+      KEYCLOAK_URL: ${KEYCLOAK_URL:-http://host.docker.internal:8088}
+      RBAC_URL: ${RBAC_URL:-http://host.docker.internal:8084}
+      AUTH: ${AUTH:-false}
+      AUTH_USER: ${AUTH_USER:-}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:-}
       CLICKHOUSE_USER: default
       CLICKHOUSE_PASSWORD: ${CLICKHOUSE_DEFAULT_PASSWORD:-local-default}
       MINIO_URL: http://minio:9000

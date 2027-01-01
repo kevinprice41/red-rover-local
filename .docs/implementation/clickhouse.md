@@ -10,7 +10,7 @@ Only `schema_migrator` is declared in `users.xml`, password `local-schema-migrat
 
 ## Secrets
 
-Secret `clickhouse-users` is copied into `data`, `foundations`, and `observability` with the keys each namespace needs. Passwords are `local-<user>` with hyphens, for example `local-loom-writer`.
+Secret `clickhouse-users` is copied into `data`, `foundations`, and `observability` with the keys each namespace needs. Passwords are `local-<user>` with hyphens, for example `local-loom-writer`. Foundations includes `rbac_writer` and `rbac_reader`.
 
 ## Migrate Job
 
@@ -19,7 +19,7 @@ Job `clickhouse-migrate` uses image `clickhouse/clickhouse-server:24.12`, user `
 `migrate.sh`:
 
 1. Wait for ClickHouse.
-2. Ensure SQL users from Secret env.
+2. Ensure SQL users from Secret env, including `rbac_writer` and `rbac_reader`.
 3. Create `default.schema_migrations`.
 4. Apply each `*.sql` file once, in filename order.
 5. Record the filename as the version.
@@ -39,8 +39,17 @@ Job `clickhouse-migrate` uses image `clickhouse/clickhouse-server:24.12`, user `
 | `008_evals_grants.sql` | `evals_writer` and `evals_reader` |
 | `009_otel_writer_select.sql` | SELECT on `audit` and `telemetry` for the collector writers |
 | `010_run_events.sql` | `agents.run_events` |
+| `011_rbac.sql` | Database `rbac` and users, groups, roles, grant, deny, membership tables |
+| `012_rbac_seed.sql` | Review groups, roles, and group grants |
+| `013_rbac_grants.sql` | `rbac_writer` and `rbac_reader` |
 
 Collector `create_schema` owns the OpenTelemetry tables. Product tables stay with `product_writer`.
+
+## RBAC schema
+
+`011_rbac.sql` creates `rbac.users`, `rbac.groups`, `rbac.roles`, `rbac.group_grants`, `rbac.group_denies`, `rbac.user_groups`, `rbac.user_roles`, `rbac.user_grants`, and `rbac.user_denies`.
+
+`012_rbac_seed.sql` inserts roles `ROL-reader`, `ROL-author`, `ROL-runner`, and `ROL-operator`. It inserts groups `GRP-product-a-discovery`, `GRP-product-a-architecture`, `GRP-foundation-operator`, and `GRP-product-a-runner`, then group grants. It inserts no rows into `rbac.users`.
 
 ## Users
 
@@ -60,6 +69,8 @@ Collector `create_schema` owns the OpenTelemetry tables. Product tables stay wit
 | agents_reader | readonly | `local-agents-reader` |
 | evals_writer | default | `local-evals-writer` |
 | evals_reader | readonly | `local-evals-reader` |
+| rbac_writer | default | `local-rbac-writer` |
+| rbac_reader | readonly | `local-rbac-reader` |
 | backup | default | `local-backup` |
 
 These values are for the laptop only.

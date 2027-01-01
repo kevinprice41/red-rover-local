@@ -41,6 +41,8 @@ Missing source directories are skipped.
 2. Reads hub `/v1/status` products from inside the runtime pod
 3. POSTs runtime `/recompute` for each product id
 
+Those calls run before `AUTH=true` sets `REQUIRE_AUTH=true` on the hub. Runtime stays `REQUIRE_AUTH=false` on both profiles.
+
 Chat attach also PUTs a hub document and POSTs hub `/v1/products/<namespace>/project`.
 
 ## Persistence

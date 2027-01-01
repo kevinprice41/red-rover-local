@@ -13,6 +13,9 @@ data:
   environmentId: local
   foundationBucket: red-rover-local-foundation
   productBucket: red-rover-local-products
+  issuerUrl: http://keycloak.identity.svc:8080/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -73,6 +76,23 @@ spec:
                   key: environmentId
             - name: REQUIRE_AUTH
               value: "false"
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: issuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: document-hub
+            - name: RBAC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: document-hub
+                  key: rbacUrl
             - name: AWS_ACCESS_KEY_ID
               value: local-access
             - name: AWS_SECRET_ACCESS_KEY

@@ -79,6 +79,12 @@ export function App() {
             </div>
           ))}
         </nav>
+        {store.authEnabled ? (
+          <section className="review-user" aria-label="Auth user">
+            <p className="rail-label">Auth user</p>
+            <p>{store.authUser || "Set AUTH_USER and AUTH_PASSWORD"}</p>
+          </section>
+        ) : null}
         <section className="service-health" aria-label="Service health">
           <p className="rail-label">Service health</p>
           {store.status ? (

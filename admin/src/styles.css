@@ -67,6 +67,8 @@ a { color: var(--wine); }
 .nav-links svg { flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 .nav-links a:hover { background: var(--elevated); }
 .nav-links a[aria-current="page"] { color: var(--wine); background: var(--blush); box-shadow: inset 3px 0 var(--rover-red); }
+.review-user { display: grid; gap: 8px; padding: 0 8px; }
+.review-user select { width: 100%; }
 .service-health { margin-top: auto; padding: 16px 8px 0; border-top: 1px solid var(--line); color: var(--muted); }
 .service-health .rail-label { margin-left: 0; }
 .service-health ul { list-style: none; display: grid; gap: 4px; margin: 0; padding: 0; }

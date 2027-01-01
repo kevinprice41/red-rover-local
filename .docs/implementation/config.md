@@ -11,9 +11,13 @@
 | `HUB_DIR` | `$RED_ROVER_ROOT/red-rover-hub` |
 | `GRAPH_DIR` | `$RED_ROVER_ROOT/red-rover-graph` |
 | `HARNESS_DIR` | `$RED_ROVER_ROOT/red-rover-agent-harness` |
+| `RBAC_DIR` | `$RED_ROVER_ROOT/red-rover-rbac` |
 | `HUB_CORPUS` | `$HUB_DIR/corpus` |
+| `AUTH` | `false` |
 
-`down.sh`, `status.sh`, and `import-image.sh` read `CLUSTER_NAME`, default `red-rover`.
+When `AUTH=true`, `up.sh` uses issuer `http://keycloak.identity.svc:8080/realms/red-rover`, JWKS at that issuer plus `/protocol/openid-connect/certs`, and RBAC URL `http://rbac.foundations.svc:8080`.
+
+`down.sh`, `status.sh`, and `import-image.sh` read `CLUSTER_NAME`, default `red-rover`. `status.sh` also reads `AUTH`, default `false`.
 
 ## `.env.example`
 
@@ -29,6 +33,8 @@
 | `ANTHROPIC_API_KEY` | optional |
 | `OPENAI_API_KEY` | optional |
 | `LITELLM_UPSTREAM_MODEL` | optional explicit upstream |
+
+`.env.example` does not list `AUTH`, `AUTH_USER`, or `AUTH_PASSWORD`. Compose interpolates those from the environment and from `.env` when present. `up.sh` exports `AUTH` with default `false`, so a default start keeps admin `AUTH=false`.
 
 Compose interpolates MinIO credentials and `CLICKHOUSE_DEFAULT_PASSWORD` from the environment and from `.env` in the Compose project directory.
 
@@ -78,23 +84,32 @@ Compose sets:
 | `CLICKHOUSE_URL` | `http://host.docker.internal:8123` |
 | `GRAFANA_URL` | `http://host.docker.internal:3000` |
 | `PROMETHEUS_URL` | `http://host.docker.internal:9090` |
+| `KEYCLOAK_URL` | `http://host.docker.internal:8088` |
+| `RBAC_URL` | `http://host.docker.internal:8084` |
+| `AUTH` | `false` |
+| `AUTH_USER` | empty |
+| `AUTH_PASSWORD` | empty |
 | `CLICKHOUSE_USER` | `default` |
 | `CLICKHOUSE_PASSWORD` | `CLICKHOUSE_DEFAULT_PASSWORD` or `local-default` |
 | `MINIO_URL` | `http://minio:9000` |
 | `HUB_DOCS` / `GRAPH_DOCS` / `HARNESS_DOCS` | `/docs/hub`, `/docs/graph`, `/docs/harness` |
 
-`server.mjs` defaults, when those env vars are unset, use `127.0.0.1` instead of `host.docker.internal`. Docs roots default to `/docs/hub`, `/docs/graph`, `/docs/harness`.
+`server.mjs` defaults, when those env vars are unset, use `127.0.0.1` instead of `host.docker.internal`. Docs roots default to `/docs/hub`, `/docs/graph`, `/docs/harness`. Keycloak defaults to `http://127.0.0.1:8088`. RBAC defaults to `http://127.0.0.1:8084`.
 
 ## Local ConfigMaps
 
-`knowledge-storage` in `foundations`: clientId `local`, environmentId `local`, foundation and product buckets, projections prefix `documentation/projections/`, empty `queueUrl`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, empty `issuerUrl`, embedding model `lexical-v1`.
+`knowledge-storage` in `foundations`: clientId `local`, environmentId `local`, foundation and product buckets, projections prefix `documentation/projections/`, empty `queueUrl`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, issuer `http://keycloak.identity.svc:8080/realms/red-rover`, JWKS for that realm, RBAC URL `http://rbac.foundations.svc:8080`, embedding model `lexical-v1`.
 
-`harness` in `foundations`: clientId `local`, environmentId `local`, empty `issuerUrl`.
+`harness` in `foundations`: clientId `local`, environmentId `local`, the same issuer, JWKS, and RBAC URL.
 
-Hub ConfigMap: environmentId `local`, buckets `red-rover-local-foundation` and `red-rover-local-products`.
+Hub ConfigMap: environmentId `local`, buckets `red-rover-local-foundation` and `red-rover-local-products`, the same issuer, JWKS, and RBAC URL.
+
+RBAC ConfigMap: issuer, JWKS, ClickHouse host, `bootstrapAdmins` `user-187`.
 
 ## Sibling local profiles
 
 Graph local processes set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, MinIO endpoint `http://host.k3d.internal:9000`.
 
-Harness control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `LITELLM_URL=http://litellm.foundations.svc:4000`.
+Harness control and the split harness processes set `REQUIRE_AUTH=false`. Control also sets `STORE_BACKEND=clickhouse`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `LITELLM_URL=http://litellm.foundations.svc:4000`.
+
+`AUTH=true` overlays `REQUIRE_AUTH=true` on hub, gateway, harness control, registry, session, orchestrator, worker, and rbac after those Deployments exist.

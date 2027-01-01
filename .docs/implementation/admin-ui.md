@@ -8,7 +8,9 @@ Workspace: Chat, Registry, Knowledge, Ontology, Design.
 
 Operations: Evaluations, Observability, Audit.
 
-The rail shows Hub, Graph, Harness, Models, Grafana, and ClickHouse from `/api/status`. Graph is the gateway probe. Models is LiteLLM.
+The rail shows Hub, Graph, Harness, Models, Grafana, and ClickHouse from `/api/status`. Graph is the gateway probe. Models is LiteLLM. Keycloak and RBAC probes are in the status payload and are not listed on the rail.
+
+When `/api/status` reports `auth.enabled`, the rail shows Auth user. The value is `AUTH_USER`, or `Set AUTH_USER and AUTH_PASSWORD` when that user is empty.
 
 Ontology renders even before `store.ready`. Other pages wait for ready.
 
@@ -29,6 +31,8 @@ Waiting runs post `/input` with `answer`, `answers.answer`, and `choice`.
 Attach accepts `.md` and `.txt`. For each file the page allocates the next local id in the selected collection, wraps Markdown into hub frontmatter, PUTs `/api/hub/v1/documents`, POSTs hub project, then loads neighborhood links. The goal text appends the attached hub ids.
 
 A completed run can be saved as an evaluation. The definition id is `eval.<workflow-slug>`. If that id already exists, version is incremented.
+
+The React client sends JSON and no bearer token. The admin server attaches a Keycloak token on those proxies when `AUTH=true` and `AUTH_USER` / `AUTH_PASSWORD` are set.
 
 ## Registry
 

@@ -14,6 +14,8 @@ Image `amazon/aws-cli:latest`. Depends on MinIO started, not healthy. Runs `scri
 
 Build `./admin`. Image `red-rover/local-admin:dev`. Port 4180. Extra host `host.docker.internal:host-gateway`. Depends on MinIO started.
 
+Compose sets `KEYCLOAK_URL` to `http://host.docker.internal:8088`, `RBAC_URL` to `http://host.docker.internal:8084`, `AUTH` default `false`, and empty `AUTH_USER` / `AUTH_PASSWORD` unless the environment or `.env` supplies them. `up.sh` exports `AUTH` before Compose starts admin.
+
 Mounts sibling docs read-only:
 
 - `../red-rover-hub/.docs` at `/docs/hub`

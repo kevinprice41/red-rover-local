@@ -18,7 +18,14 @@ const targets = {
   minio: trim(process.env.MINIO_URL || "http://127.0.0.1:9000"),
   grafana: trim(process.env.GRAFANA_URL || "http://127.0.0.1:3000"),
   prometheus: trim(process.env.PROMETHEUS_URL || "http://127.0.0.1:9090"),
+  keycloak: trim(process.env.KEYCLOAK_URL || "http://127.0.0.1:8088"),
+  rbac: trim(process.env.RBAC_URL || "http://127.0.0.1:8084"),
 };
+
+const authEnabled = String(process.env.AUTH || "").toLowerCase() === "true";
+const authUser = process.env.AUTH_USER || "";
+const authPassword = process.env.AUTH_PASSWORD || "";
+let cachedToken = { user: "", token: "", expiresAt: 0 };
 
 const designRoots = {
   hub: process.env.HUB_DOCS || "/docs/hub",
@@ -66,6 +73,51 @@ async function probe(url) {
   } catch (error) {
     return { ok: false, error: error instanceof Error ? error.message : String(error) };
   }
+}
+
+async function reviewToken() {
+  if (!authEnabled) return "";
+  if (!authUser || !authPassword) return "";
+  if (cachedToken.user === authUser && cachedToken.token && cachedToken.expiresAt > Date.now() + 15000) {
+    return cachedToken.token;
+  }
+  const body = new URLSearchParams({
+    grant_type: "password",
+    client_id: "document-hub",
+    username: authUser,
+    password: authPassword,
+  });
+  const response = await fetch(`${targets.keycloak}/realms/red-rover/protocol/openid-connect/token`, {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body,
+    signal: AbortSignal.timeout(8000),
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || !payload.access_token) {
+    throw new Error(payload.error_description || payload.error || `token grant ${response.status}`);
+  }
+  cachedToken = {
+    user: authUser,
+    token: String(payload.access_token),
+    expiresAt: Date.now() + Number(payload.expires_in || 300) * 1000,
+  };
+  return cachedToken.token;
+}
+
+async function authHeaders(extra = {}) {
+  const headers = { ...extra };
+  if (!authEnabled) return headers;
+  const token = await reviewToken();
+  if (token) headers.authorization = `Bearer ${token}`;
+  return headers;
+}
+
+function authPayload() {
+  return {
+    enabled: authEnabled,
+    user: authEnabled ? authUser : "",
+  };
 }
 
 async function clickhouse(query) {
@@ -182,6 +234,10 @@ async function proxy(target, req, res, prefix) {
   delete headers.host;
   delete headers.connection;
   try {
+    if (authEnabled) {
+      const token = await reviewToken();
+      if (token) headers.authorization = `Bearer ${token}`;
+    }
     const response = await fetch(dest, {
       method: req.method,
       headers,
@@ -424,7 +480,10 @@ function parsePolicies(ttl) {
 }
 
 async function ontologyPayload() {
-  const response = await fetch(`${targets.hub}/v1/ontology`, { signal: AbortSignal.timeout(8000) });
+  const response = await fetch(`${targets.hub}/v1/ontology`, {
+    headers: await authHeaders(),
+    signal: AbortSignal.timeout(8000),
+  });
   if (!response.ok) throw new Error(`hub ontology ${response.status}`);
   const payload = await response.json();
   const files = payload.files || {};
@@ -538,7 +597,7 @@ function designFile(group, rel) {
 }
 
 async function statusPayload() {
-  const [hub, gateway, projector, runtime, harness, litellm, minio, grafana, prometheus] = await Promise.all([
+  const [hub, gateway, projector, runtime, harness, litellm, minio, grafana, prometheus, keycloak, rbac] = await Promise.all([
     probe(`${targets.hub}/healthz`),
     probe(`${targets.gateway}/healthz`),
     probe(`${targets.projector}/healthz`),
@@ -548,6 +607,8 @@ async function statusPayload() {
     probe(`${targets.minio}/minio/health/live`),
     probe(`${targets.grafana}/api/health`),
     probe(`${targets.prometheus}/-/ready`),
+    authEnabled ? probe(`${targets.keycloak}/realms/red-rover/protocol/openid-connect/certs`) : Promise.resolve({ ok: false }),
+    authEnabled ? probe(`${targets.rbac}/readyz`) : Promise.resolve({ ok: false }),
   ]);
   let clickhouseStatus = { ok: false };
   let databases = [];
@@ -568,7 +629,8 @@ async function statusPayload() {
   }
   return {
     environmentId: "local",
-    services: { hub, gateway, projector, runtime, harness, litellm, clickhouse: clickhouseStatus, minio, grafana, prometheus },
+    auth: authPayload(),
+    services: { hub, gateway, projector, runtime, harness, litellm, clickhouse: clickhouseStatus, minio, grafana, prometheus, keycloak, rbac },
     stores: {
       foundationBucket: process.env.FOUNDATION_BUCKET || "red-rover-local-foundation",
       productBucket: process.env.PRODUCT_BUCKET || "red-rover-local-products",
@@ -600,6 +662,12 @@ const types = {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url || "/", "http://admin.local");
   if (url.pathname === "/healthz") return json(res, 200, { status: "ok", process: "admin" });
+  if (url.pathname === "/api/auth" && req.method === "GET") {
+    return json(res, 200, authPayload());
+  }
+  if (url.pathname === "/api/auth" && req.method === "GET") {
+    return json(res, 200, authPayload());
+  }
   if (url.pathname === "/api/status") {
     try {
       return json(res, 200, await statusPayload());
@@ -611,6 +679,7 @@ const server = createServer(async (req, res) => {
   if (url.pathname.startsWith("/api/gateway")) return proxy(targets.gateway, req, res, "/api/gateway");
   if (url.pathname.startsWith("/api/harness")) return proxy(targets.harness, req, res, "/api/harness");
   if (url.pathname.startsWith("/api/projector")) return proxy(targets.projector, req, res, "/api/projector");
+  if (url.pathname.startsWith("/api/rbac")) return proxy(targets.rbac, req, res, "/api/rbac");
   if (url.pathname === "/api/observability") {
     try {
       return json(res, 200, await observabilityPayload());

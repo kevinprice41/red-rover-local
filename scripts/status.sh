@@ -2,6 +2,8 @@
 set -eu
 
 CLUSTER_NAME="${CLUSTER_NAME:-red-rover}"
+AUTH="${AUTH:-false}"
+failed=0
 
 echo "==> compose"
 docker compose ps || true
@@ -36,3 +38,26 @@ do
     echo "down $url"
   fi
 done
+
+if [ "$AUTH" = "true" ]; then
+  echo
+  echo "==> auth profile"
+  certs="http://127.0.0.1:8088/realms/red-rover/protocol/openid-connect/certs"
+  rbac="http://127.0.0.1:8084/readyz"
+  if curl -fsS "$certs" >/dev/null 2>&1; then
+    echo "ok   $certs"
+  else
+    echo "down $certs"
+    failed=1
+  fi
+  if curl -fsS "$rbac" >/dev/null 2>&1; then
+    echo "ok   $rbac"
+  else
+    echo "down $rbac"
+    failed=1
+  fi
+  if [ "$failed" -ne 0 ]; then
+    echo "auth profile is not ready" >&2
+    exit 1
+  fi
+fi
