@@ -72,7 +72,7 @@ flowchart TB
   OBS --> MinIO
 ```
 
-`./scripts/up.sh` starts MinIO and admin, seeds the lake, creates or starts the k3d cluster, applies namespaces, ClickHouse, and LiteLLM config, migrates ClickHouse, installs observability, then builds and deploys LiteLLM, graph, harness, and the document hub. After graph is ready it posts `/project` and `/recompute`.
+`./scripts/up.sh` starts MinIO and admin, seeds the lake, creates or starts the k3d cluster, applies namespaces, ClickHouse, and LiteLLM config, migrates ClickHouse, installs observability, then builds and deploys LiteLLM, graph, harness, and the document hub. After graph is ready it posts `/project` and `/recompute`, then runs `scripts/check-namespaces.sh`.
 
 Auth is off on the local hub, gateway, and harness. Model credentials come from `.env`.
 

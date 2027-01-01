@@ -4,9 +4,10 @@
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: apps
+  name: foundations
   labels:
     red-rover.io/metrics: "true"
+    red-rover.io/plane: foundations
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
@@ -14,9 +15,11 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: agents
+  name: local
   labels:
     red-rover.io/metrics: "true"
+    red-rover.io/client: local
+    red-rover.io/plane: client-application
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
     pod-security.kubernetes.io/warn: restricted
@@ -24,12 +27,12 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: inference
+  name: local-data
   labels:
     red-rover.io/metrics: "true"
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted
+    red-rover.io/client: local
+    red-rover.io/plane: client-data
+    pod-security.kubernetes.io/enforce: baseline
 ---
 apiVersion: v1
 kind: Namespace
@@ -62,13 +65,3 @@ metadata:
   labels:
     red-rover.io/metrics: "true"
     pod-security.kubernetes.io/enforce: privileged
----
-apiVersion: v1
-kind: Namespace
-metadata:
-  name: knowledge
-  labels:
-    red-rover.io/metrics: "true"
-    pod-security.kubernetes.io/enforce: restricted
-    pod-security.kubernetes.io/audit: restricted
-    pod-security.kubernetes.io/warn: restricted

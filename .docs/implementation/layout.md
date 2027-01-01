@@ -30,6 +30,7 @@ red-rover-local/
 | Path | Role |
 | --- | --- |
 | `scripts/up.sh` | Full bootstrap |
+| `scripts/check-namespaces.sh` | Require current namespaces and foundations Deployments |
 | `scripts/down.sh` | Delete cluster and stop Compose |
 | `scripts/status.sh` | Compose, pods, selected health URLs |
 | `scripts/require.sh` | Require docker, kubectl, k3d, helm, and a running Docker daemon |
@@ -44,7 +45,7 @@ red-rover-local/
 | --- | --- |
 | `cluster/k3d.yaml` | Cluster `red-rover`, API port 6550, host port maps |
 | `cluster/kustomization.yaml` | Namespaces, knowledge and harness ConfigMaps, ClickHouse, inference |
-| `cluster/namespaces.yaml` | Eight namespaces |
+| `cluster/namespaces.yaml` | Seven namespaces |
 | `cluster/config/knowledge-storage.yaml` | Local knowledge ConfigMap |
 | `cluster/config/harness.yaml` | Local harness ConfigMap |
 | `cluster/clickhouse/kustomization.yaml` | ClickHouse objects and generated ConfigMaps |
@@ -67,7 +68,7 @@ red-rover-local/
 | `cluster/inference/litellm.yaml` | LiteLLM Deployment and Service |
 | `cluster/inference/config.yaml` | Model aliases and audit callback |
 | `cluster/inference/audit_callback.py` | Usage audit JSON to stdout |
-| `cluster/hub/kustomization.yaml` | Hub objects in `apps` |
+| `cluster/hub/kustomization.yaml` | Hub objects in `foundations` |
 | `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, Service |
 | `cluster/observability/kustomization.yaml` | Grafana secret and audit dashboard |
 | `cluster/observability/secrets.yaml` | Grafana admin Secret |

@@ -20,10 +20,9 @@
 
 | Namespace | Pod security |
 | --- | --- |
-| `apps` | restricted |
-| `agents` | restricted |
-| `inference` | restricted |
-| `knowledge` | restricted |
+| `foundations` | restricted |
+| `local` | restricted |
+| `local-data` | baseline |
 | `data` | baseline |
 | `identity` | baseline |
 | `observability` | baseline |
@@ -36,8 +35,8 @@ Every namespace has label `red-rover.io/metrics: "true"`. `identity` has no loca
 `kubectl apply -k cluster` applies:
 
 - namespaces
-- ConfigMap `knowledge-storage` in `knowledge`
-- ConfigMap `harness` in `agents`
+- ConfigMap `knowledge-storage` in `foundations`
+- ConfigMap `harness` in `foundations`
 - ClickHouse kustomization, including the migrate Job
 - LiteLLM kustomization
 

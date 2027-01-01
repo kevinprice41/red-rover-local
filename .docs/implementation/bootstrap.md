@@ -22,6 +22,7 @@ Fails if `docker`, `kubectl`, `k3d`, or `helm` is missing, or if the Docker daem
 14. Run sibling `red-rover-agent-harness/scripts/local-build.sh`.
 15. Build `red-rover/document-hub:local` from the hub Dockerfile, import it, apply `cluster/hub`, restart, wait.
 16. Wait for projector, runtime, and gateway. Exec into projector and POST `http://127.0.0.1:8080/project`. Exec into runtime, read hub `/v1/status` products, POST `/recompute` for each product.
+17. Run `scripts/check-namespaces.sh`.
 
 The finish banner prints admin, hub, harness, gateway, LiteLLM, MinIO console, ClickHouse, Grafana, and Prometheus URLs.
 

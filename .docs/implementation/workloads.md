@@ -14,7 +14,7 @@ From `red-rover-graph/scripts/local-build.sh`:
 4. Restart projector, semantic-runtime, and semantic-gateway
 5. Wait for each rollout
 
-Kustomization namespace is `knowledge`.
+Kustomization namespace is `foundations`.
 
 ## Graph processes
 
@@ -30,7 +30,7 @@ Projector also sets `PROJECTIONS_PREFIX=documentation/projections/`.
 
 Runtime also sets `OBSERVE_CLUSTER=false`, `SCRATCH_DIR=/tmp/oxigraph`, `HYDRATION_MAX_TRIPLES=200000`, `RECONCILE_INTERVAL=1m`.
 
-Gateway also sets `RUNTIME_URL=http://semantic-runtime.knowledge.svc:8080`.
+Gateway also sets `RUNTIME_URL=http://semantic-runtime.foundations.svc:8080`.
 
 PodMonitor `knowledge` scrapes `/metrics` on pods labeled `app.kubernetes.io/part-of: knowledge`.
 
@@ -44,7 +44,7 @@ From `red-rover-agent-harness/scripts/local-build.sh`:
 4. Restart harness, registry, session, orchestrator, and worker
 5. Wait for each rollout
 
-Kustomization namespace is `agents`. There is no `eval` Deployment in this profile.
+Kustomization namespace is `foundations`. There is no `eval` Deployment in this profile.
 
 ## Harness processes
 
@@ -56,9 +56,9 @@ Kustomization namespace is `agents`. There is no `eval` Deployment in this profi
 | orchestrator | `orchestrator` | ClusterIP | none |
 | worker | `worker` | ClusterIP | none |
 
-Control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `GATEWAY_URL=http://semantic-gateway.knowledge.svc:8080`, `DOCUMENT_HUB_URL=http://document-hub.apps.svc:4177`, `LITELLM_URL=http://litellm.inference.svc:4000`, `LITELLM_API_KEY` from Secret `litellm`, `REGISTRY_URL=http://registry.agents.svc:8080`, `SESSION_URL=http://session.agents.svc:8080`, ClickHouse user `agents_writer`, `ENVIRONMENT_ID=local`.
+Control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `LITELLM_URL=http://litellm.foundations.svc:4000`, `LITELLM_API_KEY` from Secret `litellm`, `REGISTRY_URL=http://registry.foundations.svc:8080`, `SESSION_URL=http://session.foundations.svc:8080`, ClickHouse user `agents_writer`, `ENVIRONMENT_ID=local`.
 
-Registry, session, and orchestrator set `STORE_BACKEND=clickhouse` and ClickHouse user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.agents.svc:8080`.
+Registry, session, and orchestrator set `STORE_BACKEND=clickhouse` and ClickHouse user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.foundations.svc:8080`.
 
 Worker sets gateway, hub, LiteLLM, and session URLs. It does not set `STORE_BACKEND` or ClickHouse.
 
