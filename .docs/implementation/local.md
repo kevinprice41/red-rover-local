@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-Docker, kubectl, k3d, Helm, git, and curl. Sibling checkouts `red-rover-hub`, `red-rover-graph`, `red-rover-agent-harness`, `red-rover-rbac`, `red-rover-foundation`, and `red-rover-gitops` next to this repository.
+Rancher Desktop with Kubernetes enabled, Docker, kubectl, Helm, git, and curl. Sibling checkouts `red-rover-hub`, `red-rover-graph`, `red-rover-agent-harness`, `red-rover-rbac`, `red-rover-foundation`, and `red-rover-gitops` next to this repository.
 
 Copy `.env.example` to `.env` before expecting model steps to succeed. `up.sh` itself does not source `.env`. Compose loads `.env` for MinIO and admin. `apply-inference-secret.sh` sources `.env` for LiteLLM.
 
@@ -37,7 +37,7 @@ Create the Keycloak admin credentials and the first Red Rover admin from [`.docs
 | Prometheus | http://127.0.0.1:9090 |
 | Keycloak | http://127.0.0.1:8088 |
 | RBAC | http://127.0.0.1:8084 |
-| Kubernetes API | host port 6550 |
+| Kubernetes API | Rancher Desktop context `rancher-desktop` |
 
 ## Rebuild
 
@@ -47,7 +47,7 @@ Create the Keycloak admin credentials and the first Red Rover admin from [`.docs
 docker compose up -d --build admin
 ```
 
-Hub, RBAC, and foundation rebuilds are the image build, import, apply, and restart sequences in `up.sh`. There is no separate local-build script for those three in this repository.
+Hub, RBAC, and foundation rebuilds are the image build, apply, and restart sequences in `up.sh`. There is no separate local-build script for those three in this repository.
 
 ## Seed and logs
 

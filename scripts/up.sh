@@ -1,10 +1,11 @@
 #!/bin/sh
 # Bring up the local Red Rover application stack. Charts come from the sibling GitOps catalog.
+# The Rancher Desktop Kubernetes cluster is expected to already be running.
 set -eu
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
 RED_ROVER_ROOT="${RED_ROVER_ROOT:-$(CDPATH= cd -- "$ROOT/.." && pwd)}"
-CLUSTER_NAME="${CLUSTER_NAME:-red-rover}"
+KUBE_CONTEXT="${KUBE_CONTEXT:-rancher-desktop}"
 HUB_DIR="${HUB_DIR:-$RED_ROVER_ROOT/red-rover-hub}"
 GRAPH_DIR="${GRAPH_DIR:-$RED_ROVER_ROOT/red-rover-graph}"
 HARNESS_DIR="${HARNESS_DIR:-$RED_ROVER_ROOT/red-rover-agent-harness}"
@@ -18,7 +19,7 @@ RBAC_URL="http://rbac.foundations.svc:8080"
 "$ROOT/scripts/require.sh"
 
 export HUB_CORPUS="${HUB_CORPUS:-$HUB_DIR/corpus}"
-export CLUSTER_NAME
+export KUBE_CONTEXT
 export GITOPS_DIR
 
 if [ ! -f "$GITOPS_DIR/versions.yaml" ]; then
@@ -31,26 +32,11 @@ docker compose -f "$ROOT/docker-compose.yml" --project-directory "$ROOT" up -d -
 docker compose -f "$ROOT/docker-compose.yml" --project-directory "$ROOT" run --rm minio-seed
 
 echo "==> kubernetes cluster"
-published_ports="$(docker inspect "k3d-${CLUSTER_NAME}-serverlb" --format '{{json .HostConfig.PortBindings}}' 2>/dev/null || true)"
-need_recreate=0
-if k3d cluster list | awk 'NR>1 {print $1}' | grep -qx "$CLUSTER_NAME"; then
-  if ! printf '%s' "$published_ports" | grep -q '"HostPort":"8085"' \
-    || ! printf '%s' "$published_ports" | grep -q '"HostPort":"8088"' \
-    || ! printf '%s' "$published_ports" | grep -q '"HostPort":"8084"' \
-    || ! printf '%s' "$published_ports" | grep -q '"HostPort":"3000"'; then
-    echo "recreating ${CLUSTER_NAME} so foundation, Keycloak, RBAC, and Grafana host ports are published"
-    need_recreate=1
-  fi
-  if [ "$need_recreate" -eq 1 ]; then
-    k3d cluster delete "$CLUSTER_NAME"
-    k3d cluster create --config "$ROOT/cluster/k3d.yaml"
-  else
-    k3d cluster start "$CLUSTER_NAME"
-    k3d kubeconfig merge "$CLUSTER_NAME" --kubeconfig-switch-context >/dev/null
-  fi
-else
-  k3d cluster create --config "$ROOT/cluster/k3d.yaml"
+if ! kubectl config get-contexts -o name | grep -qx "$KUBE_CONTEXT"; then
+  echo "missing kube context ${KUBE_CONTEXT}. Enable Kubernetes in Rancher Desktop." >&2
+  exit 1
 fi
+kubectl config use-context "$KUBE_CONTEXT" >/dev/null
 
 echo "==> wait for Kubernetes API"
 i=0
@@ -58,6 +44,7 @@ until kubectl get --raw /readyz >/dev/null 2>&1; do
   i=$((i + 1))
   if [ "$i" -gt 60 ]; then
     echo "Kubernetes API did not become ready at $(kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')" >&2
+    echo "Enable Kubernetes in Rancher Desktop and wait until the cluster is running." >&2
     exit 1
   fi
   sleep 2
@@ -65,13 +52,6 @@ done
 
 echo "==> wait for cluster DNS"
 kubectl -n kube-system rollout status deployment/coredns --timeout=120s
-hosts="$(kubectl -n kube-system get configmap coredns -o jsonpath='{.data.NodeHosts}')"
-if ! printf '%s\n' "$hosts" | grep -q 'host.k3d.internal'; then
-  gateway="$(docker inspect "k3d-${CLUSTER_NAME}-server-0" --format '{{range .NetworkSettings.Networks}}{{.Gateway}}{{end}}')"
-  node_ip="$(docker inspect "k3d-${CLUSTER_NAME}-server-0" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
-  lb_ip="$(docker inspect "k3d-${CLUSTER_NAME}-serverlb" --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}')"
-  kubectl -n kube-system patch configmap coredns --type merge -p "{\"data\":{\"NodeHosts\":\"${gateway} host.k3d.internal\\n${lb_ip} k3d-${CLUSTER_NAME}-serverlb\\n${node_ip} k3d-${CLUSTER_NAME}-server-0\\n\"}}"
-fi
 
 echo "==> namespaces, ClickHouse, and local config"
 kubectl apply -k "$ROOT/cluster"
@@ -91,7 +71,6 @@ echo "==> GitOps charts"
 
 echo "==> RBAC"
 docker build -f "$RBAC_DIR/deploy/docker/Dockerfile" -t red-rover/rbac:local "$RBAC_DIR"
-"$ROOT/scripts/import-image.sh" red-rover/rbac:local
 kubectl apply -k "$ROOT/cluster/rbac"
 kubectl -n foundations rollout restart deployment/rbac
 kubectl -n foundations rollout status deployment/rbac --timeout=180s
@@ -104,14 +83,12 @@ echo "==> build and deploy harness"
 
 echo "==> build and deploy document hub"
 docker build -f "$HUB_DIR/deploy/docker/Dockerfile" -t red-rover/document-hub:local "$HUB_DIR"
-"$ROOT/scripts/import-image.sh" red-rover/document-hub:local
 kubectl apply -k "$ROOT/cluster/hub"
 kubectl -n foundations rollout restart deployment/document-hub
 kubectl -n foundations rollout status deployment/document-hub --timeout=180s
 
 echo "==> build and deploy foundation"
 docker build -f "$FOUNDATION_DIR/deploy/docker/Dockerfile" -t red-rover/foundation:local "$FOUNDATION_DIR"
-"$ROOT/scripts/import-image.sh" red-rover/foundation:local
 kubectl apply -k "$ROOT/cluster/foundation"
 kubectl -n foundations rollout restart deployment/foundation
 kubectl -n foundations rollout status deployment/foundation --timeout=180s

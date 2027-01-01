@@ -9,22 +9,23 @@ ConfigMaps `knowledge-storage` and `harness` are applied by `cluster/kustomizati
 From `red-rover-graph/scripts/local-build.sh`:
 
 1. Build `red-rover/graph:local`
-2. Import with `docker save | ctr images import`
-3. `kubectl apply -k deploy/local`
-4. Restart projector, semantic-runtime, and semantic-gateway
-5. Wait for each rollout
+2. `kubectl apply -k deploy/local`
+3. Restart projector, semantic-runtime, and semantic-gateway
+4. Wait for each rollout
+
+Local graph Deployments use `strategy: Recreate` so a restart does not run old and new projector, runtime, and gateway pods together. HTTP probes use `timeoutSeconds: 5`. Startup probes wait on `/healthz` before liveness starts.
 
 Kustomization namespace is `foundations`.
 
 ## Graph processes
 
-| Process | Service | NodePort | Host | ClickHouse user |
+| Process | Cluster Service | Host Service | Host | ClickHouse user |
 | --- | --- | --- | --- | --- |
-| projector | `projector` | 30082 | 8082 | `loom_writer` |
-| runtime | `semantic-runtime` | 30083 | 8083 | `knowledge_writer` |
-| gateway | `semantic-gateway` | 30081 | 8081 | `knowledge_reader` |
+| projector | `projector` ClusterIP 8080 | `projector-host` | 8082 | `loom_writer` |
+| runtime | `semantic-runtime` ClusterIP 8080 | `semantic-runtime-host` | 8083 | `knowledge_writer` |
+| gateway | `semantic-gateway` ClusterIP 8080 | `semantic-gateway-host` | 8081 | `knowledge_reader` |
 
-All three set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `ENVIRONMENT_ID=acme-primary`, `CLIENT_ID=acme`, buckets `red-rover-local-foundation` and `red-rover-local-products`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, MinIO endpoint `http://host.k3d.internal:9000`, local AWS keys `local-access` / `local-secret`, OTLP `http://collector-gateway.observability.svc:4317`.
+All three set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `ENVIRONMENT_ID=acme-primary`, `CLIENT_ID=acme`, buckets `red-rover-local-foundation` and `red-rover-local-products`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, MinIO endpoint `http://host.rancher-desktop.internal:9000`, local AWS keys `local-access` / `local-secret`, OTLP `http://collector-gateway.observability.svc:4317`.
 
 Projector also sets `PROJECTIONS_PREFIX=documentation/projections/`.
 
@@ -41,18 +42,17 @@ After lake projection, `up.sh` sets `REQUIRE_AUTH=true`, issuer, JWKS, RBAC URL,
 From `red-rover-agent-harness/scripts/local-build.sh`:
 
 1. Build `red-rover/harness:local` with build context `hub-registry` from hub corpus registry
-2. Import the image
-3. `kubectl apply -k deploy/local`
-4. Restart harness, registry, session, orchestrator, and worker
-5. Wait for each rollout
+2. `kubectl apply -k deploy/local`
+3. Restart harness, registry, session, orchestrator, and worker
+4. Wait for each rollout
 
-Kustomization namespace is `foundations`. There is no `eval` Deployment in this profile.
+Kustomization namespace is `foundations`. There is no `eval` Deployment in this profile. Local harness Deployments use `strategy: Recreate` so a restart does not run old and new pods together. HTTP probes use `timeoutSeconds: 5`. Startup probes wait on `/healthz` before liveness starts.
 
 ## Harness processes
 
 | Process | Args | Service type | Host |
 | --- | --- | --- | --- |
-| harness | `control` | NodePort 30080 | 8080 |
+| harness | `control` | LoadBalancer 8080 | 8080 |
 | registry | `registry` | ClusterIP | none |
 | session | `session` | ClusterIP | none |
 | orchestrator | `orchestrator` | ClusterIP | none |
@@ -72,7 +72,7 @@ Harness live reload is on only when `ENVIRONMENT_ID=local`. This profile sets `a
 
 ## RBAC
 
-`up.sh` builds `red-rover/rbac:local`, applies `cluster/rbac`, and restarts Deployment `rbac`. Env is `REQUIRE_AUTH=true`, `STORE_BACKEND=clickhouse`, ClickHouse user `rbac_writer`, issuer and JWKS from ConfigMap `rbac`. Host port is `8084`.
+`up.sh` builds `red-rover/rbac:local`, applies `cluster/rbac`, and restarts Deployment `rbac`. Env is `REQUIRE_AUTH=true`, `STORE_BACKEND=clickhouse`, ClickHouse user `rbac_writer`, issuer and JWKS from ConfigMap `rbac`. Host port is `8084`. Deployment uses `strategy: Recreate`. HTTP probes use `timeoutSeconds: 5`, and a startup probe waits on `/healthz`.
 
 ## Foundation
 

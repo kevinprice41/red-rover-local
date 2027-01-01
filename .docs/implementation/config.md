@@ -7,7 +7,7 @@
 | Variable | Default |
 | --- | --- |
 | `RED_ROVER_ROOT` | parent of this repository |
-| `CLUSTER_NAME` | `red-rover` |
+| `KUBE_CONTEXT` | `rancher-desktop` |
 | `HUB_DIR` | `$RED_ROVER_ROOT/red-rover-hub` |
 | `GRAPH_DIR` | `$RED_ROVER_ROOT/red-rover-graph` |
 | `HARNESS_DIR` | `$RED_ROVER_ROOT/red-rover-agent-harness` |
@@ -18,7 +18,7 @@
 
 `up.sh` uses issuer `http://keycloak.identity.svc:8080/realms/red-rover`, JWKS at that issuer plus `/protocol/openid-connect/certs`, and RBAC URL `http://rbac.foundations.svc:8080`. It does not read `AUTH`.
 
-`down.sh`, `status.sh`, and `import-image.sh` read `CLUSTER_NAME`, default `red-rover`.
+`up.sh` reads `KUBE_CONTEXT`, default `rancher-desktop`.
 
 ## `.env.example`
 
@@ -27,7 +27,7 @@
 | `MINIO_ROOT_USER` | `local-access` |
 | `MINIO_ROOT_PASSWORD` | `local-secret` |
 | `CLICKHOUSE_DEFAULT_PASSWORD` | `local-default` |
-| `CLUSTER_NAME` | `red-rover` |
+| `KUBE_CONTEXT` | not in `.env.example`; `up.sh` defaults to `rancher-desktop` |
 | `LITELLM_MASTER_KEY` | `local-litellm` |
 | `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` / `AWS_DEFAULT_REGION` | optional Bedrock |
 | `BEDROCK_MODEL_ID` | optional |
@@ -111,7 +111,7 @@ RBAC ConfigMap: issuer, JWKS, ClickHouse host, `bootstrapAdmins` `user-187`.
 
 ## Sibling local profiles
 
-Graph local processes set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `CLIENT_ID=acme`, `ENVIRONMENT_ID=acme-primary`, MinIO endpoint `http://host.k3d.internal:9000`.
+Graph local processes set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `CLIENT_ID=acme`, `ENVIRONMENT_ID=acme-primary`, MinIO endpoint `http://host.rancher-desktop.internal:9000`.
 
 Harness control and the split harness processes set `REQUIRE_AUTH=false`. Control also sets `STORE_BACKEND=clickhouse`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `LITELLM_URL=http://litellm.foundations.svc:4000`, `ENVIRONMENT_ID=acme-primary`.
 

@@ -2,29 +2,29 @@
 
 ## require.sh
 
-Fails if `docker`, `kubectl`, `k3d`, `helm`, `git`, or `curl` is missing, or if the Docker daemon is not running.
+Fails if `docker`, `kubectl`, `helm`, `git`, or `curl` is missing, or if the Docker daemon is not running.
 
 ## up.sh
 
-`up.sh` does not read `AUTH`. Cluster auth is always enabled after lake projection.
+`up.sh` does not read `AUTH`. Cluster auth is always enabled after lake projection. It expects the Rancher Desktop Kubernetes cluster to already be running.
 
 1. Run `require.sh`.
 2. Fail if sibling `red-rover-gitops/versions.yaml` is missing.
 3. `docker compose up -d --build minio admin`.
 4. `docker compose run --rm minio-seed`.
-5. If cluster `CLUSTER_NAME` exists and the k3d load balancer does not publish host ports 8085, 8088, 8084, or 3000, delete and recreate the cluster from `cluster/k3d.yaml`. If the cluster exists and those ports are published, start the cluster and merge kubeconfig. Otherwise create the cluster.
+5. Switch kubectl to context `rancher-desktop` (override `KUBE_CONTEXT`). Fail if that context is missing.
 6. Wait up to 120 seconds for `/readyz`.
-7. Wait for CoreDNS. If NodeHosts lacks `host.k3d.internal`, patch CoreDNS with the Docker gateway, load balancer IP, and server node IP.
+7. Wait for CoreDNS.
 8. `kubectl apply -k cluster`.
 9. `apply-inference-secret.sh`.
 10. Restart StatefulSet `clickhouse-data` and wait up to 180 seconds.
 11. Delete Job `clickhouse-migrate` if present, apply `cluster/clickhouse`, wait for Job complete.
 12. `install-charts.sh`.
-13. Build `red-rover/rbac:local` from sibling `red-rover-rbac`, import it, apply `cluster/rbac`, restart, wait.
+13. Build `red-rover/rbac:local` from sibling `red-rover-rbac`, apply `cluster/rbac`, restart, wait.
 14. Run sibling `red-rover-graph/scripts/local-build.sh`.
 15. Run sibling `red-rover-agent-harness/scripts/local-build.sh`.
-16. Build `red-rover/document-hub:local`, import it, apply `cluster/hub`, restart, wait.
-17. Build `red-rover/foundation:local`, import it, apply `cluster/foundation`, restart, wait.
+16. Build `red-rover/document-hub:local`, apply `cluster/hub`, restart, wait.
+17. Build `red-rover/foundation:local`, apply `cluster/foundation`, restart, wait.
 18. Wait for projector, runtime, and gateway. Exec into projector and POST `http://127.0.0.1:8080/project`. Exec into runtime, read hub `/v1/status` products, POST `/recompute` for each product.
 19. Wait for `http://127.0.0.1:8085/readyz`.
 20. Set `REQUIRE_AUTH=true`, `ISSUER_URL`, `JWKS_URL`, `RBAC_URL`, and `TOKEN_AUDIENCE` on hub, gateway, harness, registry, session, orchestrator, and worker. Wait for those rollouts.
@@ -34,9 +34,11 @@ Issuer is `http://keycloak.identity.svc:8080/realms/red-rover`. JWKS is that iss
 
 The finish banner prints foundation, admin, hub, harness, gateway, Keycloak, RBAC, LiteLLM, MinIO console, Grafana, and Prometheus. It also prints the Keycloak hand-setup path `.docs/setup/keycloak-admin.md`.
 
+Local images tagged `:local` are built with Docker. Rancher Desktop with the `moby` engine makes those images visible to the cluster, so `up.sh` does not import them.
+
 ## down.sh
 
-Deletes the k3d cluster if `k3d` is on PATH. Then `docker compose down`. `--volumes` also deletes the MinIO volume.
+Runs `docker compose down`. The Rancher Desktop Kubernetes cluster stays up. `--volumes` also deletes the MinIO volume.
 
 ## status.sh
 
@@ -52,10 +54,6 @@ Prints `docker compose ps`, namespaces, and pods. Then probes:
 - Prometheus `/-/ready`
 
 It does not probe LiteLLM. A failed probe on foundation, Keycloak, RBAC, hub, gateway, or harness exits 1 with `local environment is not ready`.
-
-## import-image.sh
-
-Requires one image name. Saves the image and imports it into `k3d-${CLUSTER_NAME}-server-0` with `ctr --namespace k8s.io images import`.
 
 ## install-charts.sh
 

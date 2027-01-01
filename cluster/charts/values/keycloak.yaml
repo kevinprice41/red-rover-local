@@ -2,12 +2,8 @@
 http:
   relativePath: /
 extraEnv: |
-  - name: KC_HTTP_ENABLED
-    value: "true"
   - name: KC_HOSTNAME_STRICT
     value: "false"
-  - name: KC_HEALTH_ENABLED
-    value: "true"
   - name: KEYCLOAK_ADMIN
     valueFrom:
       secretKeyRef:
@@ -21,7 +17,6 @@ extraEnv: |
 ingress:
   enabled: false
 service:
-  type: NodePort
+  type: ClusterIP
   httpPort: 8080
-  httpNodePort: 30808
-nodeSelector: {}
+nodeSelector: null

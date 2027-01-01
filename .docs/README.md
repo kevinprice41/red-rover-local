@@ -10,7 +10,7 @@ Current-state documentation for this repository. Pages are taken from scripts, C
 | Look up a setting | [Config](implementation/config.md) |
 | See start, stop, and status | [Bootstrap](implementation/bootstrap.md) |
 | See MinIO and admin Compose | [Compose](implementation/compose.md) |
-| See k3d and namespaces | [Cluster](implementation/cluster.md) |
+| See the Rancher Desktop cluster and namespaces | [Cluster](implementation/cluster.md) |
 | See local ClickHouse | [ClickHouse](implementation/clickhouse.md) |
 | See buckets and seed | [Lake](implementation/lake.md) |
 | See LiteLLM | [Inference](implementation/inference.md) |

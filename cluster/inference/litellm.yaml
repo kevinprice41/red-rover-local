@@ -46,11 +46,14 @@ spec:
               path: /health/liveliness
               port: http
             periodSeconds: 10
+            timeoutSeconds: 5
             failureThreshold: 30
           livenessProbe:
             httpGet:
               path: /health/liveliness
               port: http
+            timeoutSeconds: 5
+            failureThreshold: 6
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -81,11 +84,10 @@ metadata:
   name: litellm
   namespace: foundations
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: litellm
   ports:
     - name: http
       port: 4000
       targetPort: http
-      nodePort: 30400

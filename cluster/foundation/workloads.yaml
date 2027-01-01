@@ -28,6 +28,8 @@ metadata:
     app.kubernetes.io/name: foundation
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: foundation
@@ -105,14 +107,24 @@ spec:
                   optional: true
             - name: WEB_ROOT
               value: /app/web
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
+            timeoutSeconds: 5
+            failureThreshold: 6
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -131,11 +143,24 @@ metadata:
   name: foundation
   namespace: foundations
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app.kubernetes.io/name: foundation
   ports:
     - name: http
       port: 8080
       targetPort: http
-      nodePort: 30885
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: foundation-host
+  namespace: foundations
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: foundation
+  ports:
+    - name: http
+      port: 8085
+      targetPort: http

@@ -1,8 +1,8 @@
 # ClickHouse
 
-Local stand-in for the tenant ClickHouse installation. Service DNS is `clickhouse-data.data.svc.cluster.local`. Image `clickhouse/clickhouse-server:24.12`. One replica. PVC 10Gi. HTTP NodePort 30123. Native port 9000 is ClusterIP only.
+Local stand-in for the tenant ClickHouse installation. Service DNS is `clickhouse-data.data.svc.cluster.local`. Image `clickhouse/clickhouse-server:24.12`. One replica. PVC 10Gi. ClusterIP HTTP 8123 and native 9000. Host LoadBalancer `clickhouse-host` publishes HTTP 8123.
 
-Default user password in the StatefulSet is `local-default`. Access management is enabled.
+Default user password in the StatefulSet is `local-default`. Access management is enabled. HTTP `/ping` readiness and liveness probes use `timeoutSeconds: 5` and `failureThreshold: 6` so a busy local ClickHouse is not restarted for a 1s probe timeout.
 
 ## users.xml
 

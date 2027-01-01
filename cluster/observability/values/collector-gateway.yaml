@@ -1,7 +1,8 @@
-# Local overlay of the GitOps collector-gateway values. Node selectors stay off k3d.
+# Local overlay of the GitOps collector-gateway values. Node selectors stay off the laptop cluster.
 fullnameOverride: collector-gateway
 mode: deployment
 replicaCount: 1
+nodeSelector: null
 image:
   repository: otel/opentelemetry-collector-contrib
 podLabels:
@@ -44,9 +45,6 @@ ports:
     enabled: false
 config:
   receivers:
-    jaeger: null
-    zipkin: null
-    prometheus: null
     otlp:
       protocols:
         grpc:
@@ -54,7 +52,6 @@ config:
         http:
           endpoint: 0.0.0.0:4318
   processors:
-    batch: null
     memory_limiter:
       check_interval: 1s
       limit_percentage: 75
@@ -91,7 +88,6 @@ config:
         log_record:
           - 'attributes["red-rover.record"] == "audit"'
   exporters:
-    debug: null
     otlp_http/loki:
       endpoint: http://loki-gateway.observability.svc.cluster.local/otlp
       sending_queue:
@@ -138,7 +134,6 @@ config:
           flush_timeout: 5s
   service:
     pipelines:
-      metrics: null
       logs:
         receivers: [otlp]
         processors: [memory_limiter, attributes/redact]
@@ -159,3 +154,27 @@ config:
         receivers: [otlp]
         processors: [memory_limiter, attributes/redact, filter/only_audit]
         exporters: [clickhouse/audit]
+# ClickHouse create_schema runs before the collector reports healthy.
+# Chart probes default to a 1s timeout and no startup probe, so Helm --wait
+# sits on CrashLoopBackOff while kubelet kills the process during schema init.
+startupProbe:
+  httpGet:
+    path: /
+    port: 13133
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 36
+livenessProbe:
+  httpGet:
+    path: /
+    port: 13133
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 6
+readinessProbe:
+  httpGet:
+    path: /
+    port: 13133
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 6

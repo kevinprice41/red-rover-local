@@ -31,11 +31,10 @@ red-rover-local/
 | --- | --- |
 | `scripts/up.sh` | Full bootstrap. Reads sibling GitOps catalog. Builds `:local` images. Enables cluster auth after lake projection |
 | `scripts/check-namespaces.sh` | Require current namespaces and foundations Deployments including foundation and rbac |
-| `scripts/down.sh` | Delete cluster and stop Compose |
+| `scripts/down.sh` | Stop Compose. The Rancher Desktop cluster stays up |
 | `scripts/status.sh` | Compose, pods, selected health URLs including foundation, Keycloak certs, and RBAC `/readyz` |
-| `scripts/require.sh` | Require docker, kubectl, k3d, helm, git, curl, and a running Docker daemon |
+| `scripts/require.sh` | Require docker, kubectl, helm, git, curl, and a running Docker daemon |
 | `scripts/seed-lake.sh` | Create buckets and sync hub corpus |
-| `scripts/import-image.sh` | `docker save` into the k3d node with `ctr import` |
 | `scripts/install-charts.sh` | Helm install of the laptop GitOps chart subset |
 | `scripts/install-observability.sh` | Execs `install-charts.sh` |
 | `scripts/chart-version.py` | Print a chart version from sibling GitOps `versions.yaml` |
@@ -45,7 +44,6 @@ red-rover-local/
 
 | Path | Role |
 | --- | --- |
-| `cluster/k3d.yaml` | Cluster `red-rover`, API port 6550, host port maps including 8085, 8088, and 8084 |
 | `cluster/kustomization.yaml` | Namespaces, knowledge and harness ConfigMaps, ClickHouse |
 | `cluster/namespaces.yaml` | Seven namespaces including `acme` and `acme-data` |
 | `cluster/config/knowledge-storage.yaml` | Local knowledge ConfigMap |
@@ -69,23 +67,25 @@ red-rover-local/
 | `cluster/clickhouse/migrations/011_rbac.sql` | RBAC database and tables |
 | `cluster/clickhouse/migrations/012_rbac_seed.sql` | RBAC groups, roles, and group grants |
 | `cluster/clickhouse/migrations/013_rbac_grants.sql` | RBAC grants |
-| `cluster/identity/kustomization.yaml` | Keycloak secrets, CNPG Cluster, and realm ConfigMap |
+| `cluster/identity/kustomization.yaml` | Keycloak secrets, CNPG Cluster, host Service, and realm ConfigMap |
+| `cluster/identity/keycloak-host.yaml` | LoadBalancer Service `keycloak-host` on port 8088 |
 | `cluster/identity/secrets.yaml` | Keycloak admin and database Secrets |
 | `cluster/identity/keycloak-db.yaml` | CloudNativePG Cluster `keycloak-db` |
 | `cluster/identity/red-rover-realm.json` | Realm `red-rover` with empty `users` |
 | `cluster/charts/values/keycloak.yaml` | Local Keycloak chart overlay |
 | `cluster/charts/values/litellm.yaml` | Local LiteLLM chart overlay |
-| `cluster/charts/values/metrics-server.yaml` | Empty node selector |
-| `cluster/charts/values/keda.yaml` | Empty node selector |
-| `cluster/charts/values/cloudnative-pg.yaml` | Empty node selector |
+| `cluster/charts/values/metrics-server.yaml` | Clears the GitOps node selector |
+| `cluster/charts/values/keda.yaml` | Clears the GitOps node selector |
+| `cluster/charts/values/cloudnative-pg.yaml` | Clears the GitOps node selector |
 | `cluster/rbac/kustomization.yaml` | RBAC objects in `foundations` |
-| `cluster/rbac/workloads.yaml` | RBAC ServiceAccount, ConfigMap, Deployment, Service |
+| `cluster/rbac/workloads.yaml` | RBAC ServiceAccount, ConfigMap, Deployment, ClusterIP Service, host LoadBalancer Service |
 | `cluster/inference/` | Leftover raw LiteLLM manifests. Current `up.sh` does not apply them |
 | `cluster/hub/kustomization.yaml` | Hub objects in `foundations` |
-| `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, Service |
+| `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, LoadBalancer Service |
 | `cluster/foundation/kustomization.yaml` | Foundation objects in `foundations` |
-| `cluster/foundation/workloads.yaml` | Foundation ServiceAccount, ConfigMap, Deployment, Service |
-| `cluster/observability/kustomization.yaml` | Grafana secret and audit dashboard |
+| `cluster/foundation/workloads.yaml` | Foundation ServiceAccount, ConfigMap, Deployment, ClusterIP Service, host LoadBalancer Service |
+| `cluster/observability/kustomization.yaml` | Grafana secret, audit dashboard, and Prometheus host Service |
+| `cluster/observability/prometheus-host.yaml` | LoadBalancer Service `prometheus-host` on port 9090 |
 | `cluster/observability/secrets.yaml` | Grafana admin Secret |
 | `cluster/observability/dashboards.yaml` | Audit dashboard ConfigMap |
 | `cluster/observability/values/monitoring.yaml` | kube-prometheus-stack values |

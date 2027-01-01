@@ -46,10 +46,6 @@ presets:
     enabled: false
 config:
   receivers:
-    otlp: null
-    jaeger: null
-    zipkin: null
-    prometheus: null
     file_log:
       include:
         - /var/log/pods/*/*/*.log
@@ -67,7 +63,6 @@ config:
           parse_to: attributes
           on_error: send
   processors:
-    batch: null
     memory_limiter:
       check_interval: 1s
       limit_percentage: 75
@@ -79,7 +74,6 @@ config:
           - k8s.pod.name
           - k8s.deployment.name
   exporters:
-    debug: null
     otlp_grpc:
       endpoint: collector-gateway.observability.svc.cluster.local:4317
       tls:
@@ -90,9 +84,28 @@ config:
           enabled: true
   service:
     pipelines:
-      traces: null
-      metrics: null
       logs:
         receivers: [file_log]
         processors: [memory_limiter, k8s_attributes]
         exporters: [otlp_grpc]
+startupProbe:
+  httpGet:
+    path: /
+    port: 13133
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 36
+livenessProbe:
+  httpGet:
+    path: /
+    port: 13133
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 6
+readinessProbe:
+  httpGet:
+    path: /
+    port: 13133
+  timeoutSeconds: 5
+  periodSeconds: 10
+  failureThreshold: 6

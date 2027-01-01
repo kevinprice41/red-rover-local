@@ -1,7 +1,6 @@
 #!/bin/sh
 set -eu
 
-CLUSTER_NAME="${CLUSTER_NAME:-red-rover}"
 failed=0
 
 echo "==> compose"

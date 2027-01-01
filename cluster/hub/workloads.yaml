@@ -24,6 +24,8 @@ metadata:
   namespace: foundations
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: document-hub
@@ -100,15 +102,25 @@ spec:
             - name: AWS_DEFAULT_REGION
               value: us-east-1
             - name: AWS_ENDPOINT_URL
-              value: http://host.k3d.internal:9000
+              value: http://host.rancher-desktop.internal:9000
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
+            timeoutSeconds: 5
+            failureThreshold: 6
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -127,11 +139,10 @@ metadata:
   name: document-hub
   namespace: foundations
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app.kubernetes.io/name: document-hub
   ports:
     - name: http
       port: 4177
       targetPort: http
-      nodePort: 30477

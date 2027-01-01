@@ -11,7 +11,7 @@ Host MinIO is the local S3 stand-in. Seed runs in Compose service `minio-seed` u
 | `red-rover-local-telemetry` | yes | Loki and Tempo |
 | `red-rover-local-environment` | yes | none in this repository |
 
-MinIO credentials default to `local-access` / `local-secret`. Cluster workloads reach the S3 API at `http://host.k3d.internal:9000`. The host API is `http://127.0.0.1:9000`. The console is `http://127.0.0.1:9001`.
+MinIO credentials default to `local-access` / `local-secret`. Cluster workloads reach the S3 API at `http://host.rancher-desktop.internal:9000`. The host API is `http://127.0.0.1:9000`. The console is `http://127.0.0.1:9001`.
 
 ## Seed source
 

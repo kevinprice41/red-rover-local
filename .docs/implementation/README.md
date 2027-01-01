@@ -2,7 +2,7 @@
 
 Current state of `red-rover-local`, taken from scripts, Compose, cluster manifests, ClickHouse migrations, chart overlays, observability values, and the admin application in this working tree.
 
-This repository deploys the laptop application stack used for local development and verification. It starts MinIO, the admin workbench, k3d, ClickHouse, Keycloak, RBAC, LiteLLM, observability, document-hub, graph, harness, and the foundation admin UI. Chart names and versions come from the sibling GitOps catalog. GitOps does not mention this repository. Application images are built from sibling checkouts and tagged `:local`.
+This repository deploys the laptop application stack used for local development and verification. It starts MinIO and the admin workbench, then deploys onto the Rancher Desktop Kubernetes cluster: ClickHouse, Keycloak, RBAC, LiteLLM, observability, document-hub, graph, harness, and the foundation admin UI. Chart names and versions come from the sibling GitOps catalog. GitOps does not mention this repository. Application images are built from sibling checkouts and tagged `:local`.
 
 Client identity on this cluster is `acme`. Environment identity is `acme-primary`. Cluster profiles set `REQUIRE_AUTH=true`. Source-run defaults in the application repositories stay auth-off.
 
@@ -10,17 +10,17 @@ Client identity on this cluster is `acme`. Environment identity is `acme-primary
 
 | Page | Contents |
 | --- | --- |
-| [architecture.md](architecture.md) | Host Compose, k3d cluster, sibling images, GitOps chart catalog, and what this repository owns |
+| [architecture.md](architecture.md) | Host Compose, Rancher Desktop Kubernetes, sibling images, GitOps chart catalog, and what this repository owns |
 | [layout.md](layout.md) | Every root in the repository and what each file does |
 | [config.md](config.md) | Every setting, default, and whether the run path reads it |
 | [bootstrap.md](bootstrap.md) | `up.sh`, `down.sh`, `status.sh`, Makefile, and helper scripts |
 | [compose.md](compose.md) | MinIO, seed job, and admin container |
-| [cluster.md](cluster.md) | k3d ports, namespaces, Keycloak, RBAC, foundation, and the cluster kustomization |
+| [cluster.md](cluster.md) | Rancher Desktop cluster, host ports, namespaces, Keycloak, RBAC, foundation, and the cluster kustomization |
 | [clickhouse.md](clickhouse.md) | Local ClickHouse, users, migrations, and grants |
 | [lake.md](lake.md) | Buckets, seed sync, and projection cleanup |
 | [inference.md](inference.md) | LiteLLM Helm install, upstream model selection, and leftover raw manifests |
 | [hub.md](hub.md) | Local document-hub Deployment and Service |
-| [foundation.md](foundation.md) | Local foundation admin Deployment and NodePort |
+| [foundation.md](foundation.md) | Local foundation admin Deployment and host Service |
 | [workloads.md](workloads.md) | Sibling graph and harness local profiles applied by `up.sh` |
 | [observability.md](observability.md) | Helm stack, collectors, Grafana, Loki, and Tempo |
 | [admin-http.md](admin-http.md) | Admin server routes, proxies, ClickHouse queries, and ontology parse |
@@ -34,9 +34,9 @@ Client identity on this cluster is `acme`. Environment identity is `acme-primary
 
 | Path | What it is |
 | --- | --- |
-| `scripts/` | Start, stop, status, seed, image import, GitOps chart install, LiteLLM secret |
+| `scripts/` | Start, stop, status, seed, GitOps chart install, LiteLLM secret |
 | `docker-compose.yml` | MinIO, one-shot seed, admin console |
-| `cluster/` | k3d config, namespaces, ClickHouse, identity database, hub, foundation, RBAC, chart overlays, observability values |
+| `cluster/` | Namespaces, ClickHouse, identity database, hub, foundation, RBAC, chart overlays, observability values |
 | `admin/` | Workbench UI and Node proxy on port 4180 |
 | `Makefile` | `up`, `down`, `status`, `seed`, `logs` |
 
@@ -57,7 +57,7 @@ flowchart TB
     MinIO[MinIO :9000]
     Admin[Admin :4180]
   end
-  subgraph k3d [k3d cluster red-rover]
+  subgraph cluster [Rancher Desktop Kubernetes]
     Found[foundation :8085]
     Hub[document-hub]
     Graph[projector runtime gateway]
@@ -97,7 +97,7 @@ flowchart TB
   GitOps --> OBS
 ```
 
-`./scripts/up.sh` starts MinIO and admin, seeds the lake, creates or starts the k3d cluster, applies namespaces and ClickHouse, migrates ClickHouse, installs the laptop subset of GitOps charts, then builds and deploys RBAC, graph, harness, document-hub, and foundation. After graph is ready it posts `/project` and `/recompute` while hub, gateway, and harness still have `REQUIRE_AUTH=false` in their manifests. It then waits for foundation `/readyz` on host port 8085 and sets `REQUIRE_AUTH=true` on hub, gateway, and harness.
+`./scripts/up.sh` starts MinIO and admin, seeds the lake, uses the running Rancher Desktop Kubernetes cluster, applies namespaces and ClickHouse, migrates ClickHouse, installs the laptop subset of GitOps charts, then builds and deploys RBAC, graph, harness, document-hub, and foundation. After graph is ready it posts `/project` and `/recompute` while hub, gateway, and harness still have `REQUIRE_AUTH=false` in their manifests. It then waits for foundation `/readyz` on host port 8085 and sets `REQUIRE_AUTH=true` on hub, gateway, and harness.
 
 The workbench Compose default `AUTH` is `false`. Cluster processes still require tokens after `up.sh` finishes. Set workbench `AUTH=true` plus `AUTH_USER` and `AUTH_PASSWORD` after creating a Keycloak user if the workbench should attach a bearer token.
 
@@ -120,7 +120,7 @@ Live `./scripts/up.sh`, Keycloak hand setup, and foundation sign-in were not run
 - Projector and runtime stay `REQUIRE_AUTH=false`.
 - `check-namespaces.sh` requires foundation and RBAC Deployments. It does not require the Keycloak StatefulSet.
 - `red-rover-local-environment` is created at seed and has no consumer in this repository.
-- Local ClickHouse data is lost on every `down.sh` because the cluster is deleted.
+- `down.sh` stops Compose and leaves the Rancher Desktop Kubernetes cluster running, so ClickHouse PVC data survives a stop.
 - Local harness deploy starts `harness`, `registry`, `session`, `orchestrator`, and `worker`. The `eval` process is not in `red-rover-agent-harness/deploy/local/`.
 - Harness live reload is on only when `ENVIRONMENT_ID=local`. This laptop profile sets `acme-primary`, so that live-reload path does not run.
 - ClickHouse default password is hardcoded as `local-default` in `cluster/clickhouse/clickhouse.yaml`. Changing `CLICKHOUSE_DEFAULT_PASSWORD` in `.env` changes the admin container, not the ClickHouse StatefulSet.

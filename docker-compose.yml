@@ -1,6 +1,6 @@
 # Host-side pieces of the local environment.
 # MinIO is the document store. The admin console is the local experimentation workbench.
-# The Kubernetes cluster itself is created by scripts/up.sh with k3d.
+# The Kubernetes cluster is the Rancher Desktop cluster and is expected to already be running.
 name: red-rover-local
 
 services:

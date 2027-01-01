@@ -1,6 +1,17 @@
 # Local overlay of the GitOps Loki values. MinIO stands in for the telemetry bucket.
 deploymentMode: Monolithic
 loki:
+  livenessProbe:
+    timeoutSeconds: 5
+  readinessProbe:
+    timeoutSeconds: 5
+  startupProbe:
+    httpGet:
+      path: /ready
+      port: http-metrics
+    periodSeconds: 5
+    timeoutSeconds: 5
+    failureThreshold: 36
   auth_enabled: false
   commonConfig:
     replication_factor: 1
@@ -20,7 +31,7 @@ loki:
       ruler: red-rover-local-telemetry
       admin: red-rover-local-telemetry
     s3:
-      endpoint: host.k3d.internal:9000
+      endpoint: host.rancher-desktop.internal:9000
       region: us-east-1
       accessKeyId: local-access
       secretAccessKey: local-secret
@@ -42,9 +53,11 @@ serviceAccount:
   name: loki
 singleBinary:
   replicas: 1
+  nodeSelector: null
   persistence:
     enabled: true
     size: 2Gi
+    storageClass: local-path
   resources:
     requests:
       cpu: 50m
@@ -62,6 +75,12 @@ resultsCache:
 gateway:
   enabled: true
   replicas: 1
+  nodeSelector: null
+sidecar:
+  livenessProbe:
+    timeoutSeconds: 5
+  readinessProbe:
+    timeoutSeconds: 5
 test:
   enabled: false
 lokiCanary:

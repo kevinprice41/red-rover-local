@@ -1,6 +1,6 @@
 # Inference
 
-LiteLLM is the local model gateway. Service DNS is `litellm.foundations.svc:4000`. NodePort is `30400`. Host port is `4000`.
+LiteLLM is the local model gateway. Service DNS is `litellm.foundations.svc:4000`. LoadBalancer host port is `4000`.
 
 ## Install
 
@@ -11,8 +11,10 @@ Overlay facts:
 | Key | Current value |
 | --- | --- |
 | `replicaCount` | 1 |
-| `nodeSelector` | `{}` |
-| Service | NodePort `30400`, port 4000 |
+| `nodeSelector` | `null` |
+| `podSecurityContext` | `runAsNonRoot`, UID/GID `65532`, `seccompProfile: RuntimeDefault` |
+| `securityContext` | `allowPrivilegeEscalation: false`, `readOnlyRootFilesystem: true`, drop `ALL` |
+| Service | LoadBalancer port 4000 |
 | `masterkeySecretName` | `litellm` |
 | `masterkeySecretKey` | `LITELLM_MASTER_KEY` |
 | `environmentSecrets` | `litellm` |

@@ -1,11 +1,11 @@
 # Architecture
 
-The local environment has two planes: host Compose and a k3d cluster named `red-rover`. Charts come from the sibling GitOps catalog. Application manifests live in this repository and in sibling `deploy/local` trees.
+The local environment has two planes: host Compose and the Rancher Desktop Kubernetes cluster. Charts come from the sibling GitOps catalog. Application manifests live in this repository and in sibling `deploy/local` trees.
 
 | Plane | Pieces |
 | --- | --- |
 | Host Compose | MinIO, one-shot lake seed, admin workbench |
-| k3d | Namespaces `acme` and `acme-primary` identity, ClickHouse, Keycloak, RBAC, LiteLLM, document hub, graph processes, harness processes, foundation, observability |
+| Rancher Desktop Kubernetes | Namespaces `acme` and `acme-primary` identity, ClickHouse, Keycloak, RBAC, LiteLLM, document hub, graph processes, harness processes, foundation, observability |
 
 Sibling repositories supply images and seed data. This repository supplies the laptop wiring. GitOps supplies chart names, versions, and vendored chart directories. This repository does not install Flux.
 
@@ -18,7 +18,7 @@ flowchart LR
   Harness["harness.foundations.svc:8080"]
   LLM["litellm.foundations.svc:4000"]
   CH["clickhouse-data.data.svc"]
-  S3["MinIO host.k3d.internal:9000"]
+  S3["MinIO host.rancher-desktop.internal:9000"]
   KC["keycloak.identity.svc:8080"]
   RBAC["rbac.foundations.svc:8080"]
 
@@ -50,7 +50,7 @@ flowchart LR
 
 | Repository | Owns |
 | --- | --- |
-| `red-rover-local` | Compose, k3d profile, local ClickHouse, local namespaces, local hub, foundation, and RBAC manifests, chart value overlays, observability values, admin workbench, bootstrap scripts |
+| `red-rover-local` | Compose, Rancher Desktop profile, local ClickHouse, local namespaces, local hub, foundation, and RBAC manifests, chart value overlays, observability values, admin workbench, bootstrap scripts |
 | `red-rover-gitops` | Tenant cluster desired state and the vendored chart catalog. This local profile reads that catalog and does not apply GitOps waves |
 | `red-rover-hub` | Document service image, seed corpus, executable registry |
 | `red-rover-graph` | Graph image and `deploy/local/` for projector, runtime, and gateway |
@@ -67,13 +67,13 @@ flowchart LR
 | `projector.foundations.svc:8080` | Hub projection requests |
 | `litellm.foundations.svc:4000` | Harness model calls |
 | `clickhouse-data.data.svc.cluster.local` | Graph, harness, RBAC, Grafana, collectors, migrate Job |
-| `host.k3d.internal:9000` | S3 API on host MinIO |
+| `host.rancher-desktop.internal:9000` | S3 API on host MinIO |
 | `collector-gateway.observability.svc:4317` | OTLP from hub, graph, harness, LiteLLM |
 | `keycloak.identity.svc:8080` | Issuer, JWKS, and Keycloak admin URL |
 | `rbac.foundations.svc:8080` | Grant resolution |
-| `foundation.foundations.svc:8080` | Foundation admin process. Host NodePort 8085 |
+| `foundation.foundations.svc:8080` | Foundation admin process. Host LoadBalancer `foundation-host` on `8085` |
 
-Local hub NodePort is `30477`, published on host `4177`. Keycloak NodePort is `30808`, published on host `8088`. RBAC NodePort is `30884`, published on host `8084`. Foundation NodePort is `30885`, published on host `8085`.
+Host LoadBalancer Services publish hub `4177`, harness `8080`, gateway `8081`, projector `8082`, runtime `8083`, ClickHouse `8123`, LiteLLM `4000`, Grafana `3000`, Prometheus `9090`, Keycloak `8088`, RBAC `8084`, and foundation `8085`.
 
 ## Auth
 

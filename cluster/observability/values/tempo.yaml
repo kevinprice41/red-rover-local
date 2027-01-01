@@ -1,5 +1,6 @@
 # Local overlay of the GitOps Tempo values. MinIO stands in for the telemetry bucket.
 fullnameOverride: tempo
+nodeSelector: null
 tempo:
   retention: 168h
   reportingEnabled: false
@@ -31,7 +32,7 @@ tempo:
       backend: s3
       s3:
         bucket: red-rover-local-telemetry
-        endpoint: host.k3d.internal:9000
+        endpoint: host.rancher-desktop.internal:9000
         region: us-east-1
         access_key: local-access
         secret_key: local-secret
@@ -43,6 +44,7 @@ replicas: 1
 persistence:
   enabled: true
   size: 2Gi
+  storageClassName: local-path
 resources:
   requests:
     cpu: 50m

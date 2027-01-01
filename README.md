@@ -2,7 +2,7 @@
 
 Laptop environment for local development and verification of the Red Rover applications.
 
-Host Compose runs MinIO and the admin workbench. A k3d cluster named `red-rover` runs ClickHouse, Keycloak, RBAC, LiteLLM, the document hub, graph processes, harness processes, foundation, and observability. Chart names and versions come from the sibling GitOps catalog.
+Host Compose runs MinIO and the admin workbench. The Rancher Desktop Kubernetes cluster runs ClickHouse, Keycloak, RBAC, LiteLLM, the document hub, graph processes, harness processes, foundation, and observability. Chart names and versions come from the sibling GitOps catalog. Enable Kubernetes in Rancher Desktop before `./scripts/up.sh`.
 
 ## Start here
 
@@ -18,8 +18,8 @@ Host Compose runs MinIO and the admin workbench. A k3d cluster named `red-rover`
 | Path | Contents |
 | --- | --- |
 | [`.docs/`](.docs/) | Current-state implementation documentation |
-| [`scripts/`](scripts/) | Start, stop, status, seed, image import, GitOps chart install, LiteLLM secret |
-| [`cluster/`](cluster/) | k3d, namespaces, ClickHouse, identity database, hub, foundation, RBAC, chart overlays, observability values |
+| [`scripts/`](scripts/) | Start, stop, status, seed, GitOps chart install, LiteLLM secret |
+| [`cluster/`](cluster/) | Namespaces, ClickHouse, identity database, hub, foundation, RBAC, chart overlays, observability values |
 | [`admin/`](admin/) | Workbench UI and Node proxy |
 | [`docker-compose.yml`](docker-compose.yml) | MinIO, seed, admin |
 

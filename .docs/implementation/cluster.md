@@ -1,25 +1,25 @@
 # Cluster
 
-## k3d
+## Rancher Desktop Kubernetes
 
-`cluster/k3d.yaml` creates cluster `red-rover` with one server and no agents. Kubernetes API host port is `6550`. Wait timeout is 120 seconds. Kubeconfig is updated and the context is switched.
+`up.sh` expects the Rancher Desktop Kubernetes cluster to already be running. It switches kubectl to context `rancher-desktop` (override `KUBE_CONTEXT`) and waits up to 120 seconds for `/readyz`. It does not create or delete the cluster.
 
-| Host port | NodePort | Service |
-| --- | --- | --- |
-| 4177 | 30477 | document-hub |
-| 8080 | 30080 | harness control |
-| 8081 | 30081 | semantic-gateway |
-| 8082 | 30082 | projector |
-| 8083 | 30083 | semantic-runtime |
-| 8123 | 30123 | ClickHouse HTTP |
-| 4000 | 30400 | LiteLLM |
-| 3000 | 30300 | Grafana |
-| 9090 | 30090 | Prometheus |
-| 8088 | 30808 | Keycloak |
-| 8084 | 30884 | RBAC |
-| 8085 | 30885 | foundation |
+Rancher Desktop publishes LoadBalancer Services on localhost. In-cluster Service ports stay on the cluster contract. Host ports that differ from those Service ports use a second LoadBalancer Service.
 
-`up.sh` recreates an existing cluster when host ports 8085, 8088, 8084, or 3000 are unpublished.
+| Host port | Service |
+| --- | --- |
+| 4177 | document-hub |
+| 8080 | harness |
+| 8081 | semantic-gateway-host |
+| 8082 | projector-host |
+| 8083 | semantic-runtime-host |
+| 8123 | clickhouse-host |
+| 4000 | LiteLLM |
+| 3000 | Grafana |
+| 9090 | prometheus-host |
+| 8088 | keycloak-host |
+| 8084 | rbac-host |
+| 8085 | foundation-host |
 
 ## Namespaces
 
@@ -54,7 +54,9 @@ ConfigMaps `knowledge-storage` and `harness` set `clientId: acme` and `environme
 
 `cluster/identity` holds Secrets `keycloak-admin` (`admin` / `local-keycloak-admin`) and `keycloak-db` (`keycloak` / `local-keycloak-db`), Cluster `keycloak-db` with one instance, Postgres 17, 2Gi default storage, no node selector, `max_connections` 100, and ConfigMap `realm-red-rover` generated from `red-rover-realm.json`.
 
-Local chart overlay `cluster/charts/values/keycloak.yaml` sets `http.relativePath: /`, hostname strict off, Ingress disabled, NodePort `30808`, and empty node selector. Chart default relative path is `/auth`. Local Keycloak therefore serves realm URLs at `/realms/red-rover`.
+Local chart overlay `cluster/charts/values/keycloak.yaml` sets `http.relativePath: /`, hostname strict off, Ingress disabled, ClusterIP Service port `8080`, and `nodeSelector: null` so Helm drops the GitOps `workload: app` selector. Overlay `extraEnv` keeps `KC_HOSTNAME_STRICT=false` and the admin Secret refs. The chart already sets `KC_HTTP_ENABLED` and `KC_HEALTH_ENABLED`, so the overlay does not repeat those names. Chart default relative path is `/auth`. Local Keycloak therefore serves realm URLs at `/realms/red-rover`.
+
+`cluster/identity` also applies LoadBalancer Service `keycloak-host` on port `8088`. The chart Service `keycloak-http` stays ClusterIP because it also publishes management port `9000`, which would collide with host MinIO.
 
 GitOps Service `keycloak` is applied after the chart so cluster DNS stays `keycloak.identity.svc:8080`. The chart Service name is `keycloak-http`.
 
@@ -64,12 +66,12 @@ Hand setup is [`.docs/setup/keycloak-admin.md`](../setup/keycloak-admin.md).
 
 ## RBAC
 
-`up.sh` builds `red-rover/rbac:local` and applies `cluster/rbac`. Namespace `foundations`. Env `REQUIRE_AUTH=true`. ConfigMap `rbac` sets issuer, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is NodePort `30884`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`.
+`up.sh` builds `red-rover/rbac:local` and applies `cluster/rbac`. Namespace `foundations`. Env `REQUIRE_AUTH=true`. ConfigMap `rbac` sets issuer, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is ClusterIP `8080`. Service `rbac-host` is LoadBalancer `8084`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`. Startup probe waits on `/healthz`. HTTP probes use `timeoutSeconds: 5`.
 
 ## Foundation
 
 `up.sh` builds `red-rover/foundation:local` and applies `cluster/foundation`. Details in [foundation.md](foundation.md).
 
-## CoreDNS
+## Host DNS
 
-Pods reach host MinIO as `host.k3d.internal`. `up.sh` patches CoreDNS NodeHosts when that name is missing.
+Pods reach host MinIO as `host.rancher-desktop.internal`. Rancher Desktop provides that name. `up.sh` does not patch CoreDNS.

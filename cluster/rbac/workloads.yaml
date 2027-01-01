@@ -25,6 +25,8 @@ metadata:
     app.kubernetes.io/name: rbac
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app.kubernetes.io/name: rbac
@@ -83,14 +85,24 @@ spec:
                 configMapKeyRef:
                   name: rbac
                   key: bootstrapAdmins
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 36
           readinessProbe:
             httpGet:
               path: /readyz
               port: http
+            timeoutSeconds: 5
           livenessProbe:
             httpGet:
               path: /healthz
               port: http
+            timeoutSeconds: 5
+            failureThreshold: 6
           securityContext:
             allowPrivilegeEscalation: false
             readOnlyRootFilesystem: true
@@ -109,11 +121,24 @@ metadata:
   name: rbac
   namespace: foundations
 spec:
-  type: NodePort
+  type: ClusterIP
   selector:
     app.kubernetes.io/name: rbac
   ports:
     - name: http
       port: 8080
       targetPort: http
-      nodePort: 30884
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rbac-host
+  namespace: foundations
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: rbac
+  ports:
+    - name: http
+      port: 8084
+      targetPort: http

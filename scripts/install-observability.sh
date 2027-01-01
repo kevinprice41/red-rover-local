@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install the GitOps observability charts on the local k3d cluster.
+# Install the GitOps observability charts on the local Rancher Desktop cluster.
 # Chart versions come from the sibling GitOps catalog. MinIO stands in for S3.
 set -eu
 

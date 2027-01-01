@@ -9,9 +9,8 @@ need() {
   fi
 }
 
-need docker "Install Docker Desktop, then start it."
+need docker "Install Rancher Desktop, then start it."
 need kubectl "Install kubectl, for example: brew install kubectl"
-need k3d "Install k3d, for example: brew install k3d"
 need helm "Install Helm, for example: brew install helm"
 need git "Install Git, for example: brew install git"
 need curl "Install curl."

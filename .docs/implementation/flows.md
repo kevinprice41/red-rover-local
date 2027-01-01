@@ -8,8 +8,8 @@ flowchart TB
   Catalog[sibling GitOps versions.yaml]
   Compose[Compose minio and admin]
   Seed[minio-seed]
-  Cluster[k3d cluster]
-  DNS[CoreDNS host.k3d.internal]
+  Cluster[Rancher Desktop Kubernetes]
+  DNS[CoreDNS]
   Apply[kubectl apply -k cluster]
   Secret[LiteLLM secrets]
   CH[ClickHouse restart and migrate]
@@ -28,7 +28,7 @@ flowchart TB
   Charts --> RBAC --> Graph --> Harness --> Hub --> Found --> Project --> Recompute --> Ready --> Enable --> Check
 ```
 
-If the cluster exists and host ports 8085, 8088, 8084, or 3000 are unpublished, `up.sh` deletes and recreates the cluster.
+`up.sh` expects the Rancher Desktop Kubernetes cluster to already be running.
 
 Project and recompute run before `REQUIRE_AUTH` is turned on for hub, gateway, and harness.
 
@@ -37,17 +37,16 @@ Project and recompute run before `REQUIRE_AUTH` is turned on for hub, gateway, a
 ```mermaid
 flowchart TD
   Down[scripts/down.sh]
-  Cluster[k3d cluster delete]
   Compose[docker compose down]
   Vol{--volumes?}
   Keep[Keep minio-data]
   Drop[Delete minio-data]
-  Down --> Cluster --> Compose --> Vol
+  Down --> Compose --> Vol
   Vol -->|no| Keep
   Vol -->|yes| Drop
 ```
 
-ClickHouse data lives on the cluster PVC and is deleted with the cluster.
+`down.sh` leaves the Rancher Desktop Kubernetes cluster running. ClickHouse data stays on the cluster PVC.
 
 ## Seed
 

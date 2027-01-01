@@ -3,3 +3,4 @@ kind: Kustomization
 resources:
   - secrets.yaml
   - dashboards.yaml
+  - prometheus-host.yaml

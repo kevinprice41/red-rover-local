@@ -3,6 +3,7 @@ kind: Kustomization
 resources:
   - secrets.yaml
   - keycloak-db.yaml
+  - keycloak-host.yaml
 generatorOptions:
   disableNameSuffixHash: true
 configMapGenerator:
