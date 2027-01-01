@@ -1,6 +1,6 @@
 # Workloads
 
-Graph and harness local profiles live in sibling repositories. `up.sh` runs those `scripts/local-build.sh` files after LiteLLM is up. When `AUTH=true`, `up.sh` also builds and applies RBAC from sibling `red-rover-rbac` and `cluster/rbac`.
+Graph and harness local profiles live in sibling repositories. `up.sh` runs those `scripts/local-build.sh` files after charts are installed. `up.sh` also builds and applies RBAC from sibling `red-rover-rbac` and `cluster/rbac`, and foundation from sibling `red-rover-foundation` and `cluster/foundation`.
 
 ConfigMaps `knowledge-storage` and `harness` are applied by `cluster/kustomization.yaml`. The sibling local Deployments hardcode the same laptop values and do not mount those ConfigMaps.
 
@@ -24,7 +24,7 @@ Kustomization namespace is `foundations`.
 | runtime | `semantic-runtime` | 30083 | 8083 | `knowledge_writer` |
 | gateway | `semantic-gateway` | 30081 | 8081 | `knowledge_reader` |
 
-All three set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `ENVIRONMENT_ID=local`, `CLIENT_ID=local`, buckets `red-rover-local-foundation` and `red-rover-local-products`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, MinIO endpoint `http://host.k3d.internal:9000`, OTLP `http://collector-gateway.observability.svc:4317`.
+All three set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `ENVIRONMENT_ID=acme-primary`, `CLIENT_ID=acme`, buckets `red-rover-local-foundation` and `red-rover-local-products`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, MinIO endpoint `http://host.k3d.internal:9000`, local AWS keys `local-access` / `local-secret`, OTLP `http://collector-gateway.observability.svc:4317`.
 
 Projector also sets `PROJECTIONS_PREFIX=documentation/projections/`.
 
@@ -34,7 +34,7 @@ Gateway also sets `RUNTIME_URL=http://semantic-runtime.foundations.svc:8080`.
 
 PodMonitor `knowledge` scrapes `/metrics` on pods labeled `app.kubernetes.io/part-of: knowledge`.
 
-`AUTH=true` sets `REQUIRE_AUTH=true`, issuer, JWKS, RBAC URL, and audience `semantic-gateway` on the gateway Deployment. Projector and runtime stay `REQUIRE_AUTH=false`.
+After lake projection, `up.sh` sets `REQUIRE_AUTH=true`, issuer, JWKS, RBAC URL, and audience `semantic-gateway` on the gateway Deployment. Projector and runtime stay `REQUIRE_AUTH=false`.
 
 ## Harness local-build
 
@@ -58,7 +58,7 @@ Kustomization namespace is `foundations`. There is no `eval` Deployment in this 
 | orchestrator | `orchestrator` | ClusterIP | none |
 | worker | `worker` | ClusterIP | none |
 
-Control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `LITELLM_URL=http://litellm.foundations.svc:4000`, `LITELLM_API_KEY` from Secret `litellm`, `REGISTRY_URL=http://registry.foundations.svc:8080`, `SESSION_URL=http://session.foundations.svc:8080`, ClickHouse user `agents_writer`, `ENVIRONMENT_ID=local`.
+Control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `LITELLM_URL=http://litellm.foundations.svc:4000`, `LITELLM_API_KEY` from Secret `litellm`, `REGISTRY_URL=http://registry.foundations.svc:8080`, `SESSION_URL=http://session.foundations.svc:8080`, ClickHouse user `agents_writer`, `ENVIRONMENT_ID=acme-primary`.
 
 Registry, session, orchestrator, and worker set `REQUIRE_AUTH=false`. Registry, session, and orchestrator also set `STORE_BACKEND=clickhouse` and ClickHouse user `agents_writer`. Orchestrator also sets `SESSION_URL=http://session.foundations.svc:8080`.
 
@@ -66,14 +66,20 @@ Worker sets gateway, hub, LiteLLM, and session URLs. It does not set `STORE_BACK
 
 PodMonitor `harness` scrapes `/metrics` on pods labeled `app.kubernetes.io/part-of: harness`.
 
-`AUTH=true` sets `REQUIRE_AUTH=true`, issuer, JWKS, RBAC URL, and audience `agent-harness` on harness, registry, session, orchestrator, and worker.
+After lake projection, `up.sh` sets `REQUIRE_AUTH=true`, issuer, JWKS, RBAC URL, and audience `agent-harness` on harness, registry, session, orchestrator, and worker.
+
+Harness live reload is on only when `ENVIRONMENT_ID=local`. This profile sets `acme-primary`, so that path does not run.
 
 ## RBAC
 
-When `AUTH=true`, `up.sh` builds `red-rover/rbac:local`, applies `cluster/rbac`, restarts Deployment `rbac`, and later sets `REQUIRE_AUTH=true`. Default RBAC env is `REQUIRE_AUTH=false`, `STORE_BACKEND=clickhouse`, ClickHouse user `rbac_writer`, issuer and JWKS from ConfigMap `rbac`. Host port is `8084`.
+`up.sh` builds `red-rover/rbac:local`, applies `cluster/rbac`, and restarts Deployment `rbac`. Env is `REQUIRE_AUTH=true`, `STORE_BACKEND=clickhouse`, ClickHouse user `rbac_writer`, issuer and JWKS from ConfigMap `rbac`. Host port is `8084`.
+
+## Foundation
+
+See [foundation.md](foundation.md).
 
 ## Auth
 
-Default local profiles set `REQUIRE_AUTH=false` on projector, runtime, gateway, harness control, registry, session, orchestrator, and worker. Admin sends no bearer token.
+Sibling local manifests set `REQUIRE_AUTH=false` on projector, runtime, gateway, harness control, registry, session, orchestrator, and worker so lake projection can run without a token. After projection, `up.sh` turns auth on for gateway, hub, harness control, and the four split harness processes. RBAC and foundation start with `REQUIRE_AUTH=true`.
 
-`AUTH=true` turns auth on for gateway, hub, harness control, the four split harness processes, and rbac. Admin password-grants a token only after `AUTH_USER` and `AUTH_PASSWORD` are set.
+The workbench sends a bearer token only when Compose `AUTH=true` and `AUTH_USER` / `AUTH_PASSWORD` are set.

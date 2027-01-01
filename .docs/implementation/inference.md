@@ -2,21 +2,30 @@
 
 LiteLLM is the local model gateway. Service DNS is `litellm.foundations.svc:4000`. NodePort is `30400`. Host port is `4000`.
 
-## Workload
+## Install
 
-Deployment `litellm` in namespace `foundations`. Image `ghcr.io/berriai/litellm:main-latest`. Args `--config /etc/litellm/config.yaml --port 4000 --host 0.0.0.0`. User 65532. Read-only root. Secret `litellm` is loaded with `envFrom`. ConfigMap `litellm-config` mounts `config.yaml` and `audit_callback.py`. `PYTHONPATH` is `/etc/litellm`. OTLP goes to `http://collector-gateway.observability.svc:4317` with service name `litellm`.
+`install-charts.sh` Helm-installs GitOps chart `litellm` version `1.110.4` into namespace `foundations` with overlay `cluster/charts/values/litellm.yaml`.
 
-Readiness and liveness use `/health/liveliness`.
+Overlay facts:
 
-## Config
+| Key | Current value |
+| --- | --- |
+| `replicaCount` | 1 |
+| `nodeSelector` | `{}` |
+| Service | NodePort `30400`, port 4000 |
+| `masterkeySecretName` | `litellm` |
+| `masterkeySecretKey` | `LITELLM_MASTER_KEY` |
+| `environmentSecrets` | `litellm` |
+| models `decision` and `reasoning` | `os.environ/LITELLM_UPSTREAM_MODEL` |
+| master key | `os.environ/LITELLM_MASTER_KEY` |
+| `drop_params` | true |
+| `set_verbose` | false |
 
-Aliases `decision` and `reasoning` both point at `os.environ/LITELLM_UPSTREAM_MODEL`. Master key is `os.environ/LITELLM_MASTER_KEY`. `drop_params` is true. `set_verbose` is false. Callback is `audit_callback.audit_logger`.
+Chart values in GitOps set `db.deployStandalone: false`.
 
 ## Secret
 
-`apply-inference-secret.sh` sources `.env` when present and writes:
-
-Secret `litellm` in `foundations`:
+`apply-inference-secret.sh` sources `.env` when present and writes Secret `litellm` in `foundations`:
 
 - `LITELLM_MASTER_KEY`
 - `LITELLM_UPSTREAM_MODEL`
@@ -31,11 +40,11 @@ The same Secret also carries `LITELLM_API_KEY` equal to the master key, so harne
 
 Upstream selection is documented in [config.md](config.md). If no provider key is present, the script still writes `openai/gpt-4o-mini` and prints that model calls fail until credentials are added.
 
-`cluster/kustomization.yaml` applies the LiteLLM Deployment before this secret exists. `up.sh` then creates the secret, later pulls and imports the image, reapplies `cluster/inference`, and restarts the Deployment.
+`up.sh` creates this secret before chart install. `install-charts.sh` creates it again immediately before the LiteLLM release.
 
-## Audit callback
+## Leftover raw manifests
 
-`audit_callback.py` writes one JSON line to stdout on success and failure, sync and async. Decision is `allow` or `error`. Fields include `red-rover.record=audit`, `red-rover.action=model.usage`, model, token counts, latency, and `at`. Prompts, completions, and keys are omitted. Empty and null fields are dropped. The collector agent tails those stdout lines.
+`cluster/inference/` still holds the earlier raw LiteLLM Deployment, Service, ConfigMap, and `audit_callback.py`. Current `cluster/kustomization.yaml` does not include that directory. Current `up.sh` does not apply it. The Helm overlay does not mount the audit callback, so local LiteLLM stdout audit lines from that callback are not part of the live Helm install.
 
 ## Checks
 

@@ -6,26 +6,28 @@ This repository has no CI workflow and no automated test suite.
 
 | Check | Command | Current result |
 | --- | --- | --- |
-| Admin TypeScript and Vite build | `cd admin && npm run build` | passed |
-| Shell syntax | `sh -n` on `scripts/*.sh` and `cluster/clickhouse/migrate.sh` | passed |
-| Cluster kustomize | `kubectl kustomize cluster`, `cluster/hub`, `cluster/identity`, `cluster/rbac`, and `cluster/clickhouse` | passed |
-
-`npm run build` runs `tsc --noEmit` and `vite build`.
+| Cluster kustomize | `kubectl kustomize cluster`, `cluster/hub`, `cluster/identity`, `cluster/foundation`, `cluster/rbac`, and `cluster/clickhouse` | passed |
+| Shell syntax | `sh -n` on `scripts/up.sh`, `scripts/status.sh`, `scripts/install-charts.sh`, and `scripts/install-observability.sh` | passed |
+| Chart catalog | `python3 scripts/chart-version.py` against sibling GitOps `versions.yaml` | keycloak `7.4.1`, collector `0.185.2` |
+| Helm template | `helm template` of GitOps Keycloak and LiteLLM charts with local overlays | Keycloak Service `keycloak-http` NodePort `30808`, `KC_HTTP_RELATIVE_PATH` `/`. LiteLLM Deployment `litellm`, NodePort `30400` |
 
 ## Runtime checks
 
 These require a running environment and were not executed as part of this documentation pass:
 
+- `./scripts/up.sh`
 - `scripts/status.sh`
-- `AUTH=true scripts/status.sh` for Keycloak certs and RBAC `/readyz`
 - `scripts/check-namespaces.sh`
 - `GET http://127.0.0.1:4180/healthz`
 - `GET http://127.0.0.1:4180/api/status`
+- `GET http://127.0.0.1:8085/readyz`
 - ClickHouse Job `clickhouse-migrate`
-- Helm releases installed by `install-observability.sh`
-- Keycloak Deployment when `AUTH=true`
-- RBAC Deployment when `AUTH=true`
+- Helm releases installed by `install-charts.sh`
+- Keycloak StatefulSet
+- RBAC Deployment
+- Foundation Deployment
+- Keycloak hand setup and foundation sign-in / add-user
 
 ## Sibling checks
 
-Hub, graph, harness, and RBAC checks live in those repositories. Local bootstrap depends on their images and local profiles. RBAC image build runs only when `AUTH=true`.
+Hub, graph, harness, RBAC, foundation, and GitOps checks live in those repositories. Local bootstrap depends on their images, local profiles, and the GitOps chart catalog.

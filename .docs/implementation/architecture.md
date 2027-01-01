@@ -1,18 +1,18 @@
 # Architecture
 
-The local environment has two planes: host Compose and a k3d cluster named `red-rover`.
+The local environment has two planes: host Compose and a k3d cluster named `red-rover`. Charts come from the sibling GitOps catalog. Application manifests live in this repository and in sibling `deploy/local` trees.
 
 | Plane | Pieces |
 | --- | --- |
 | Host Compose | MinIO, one-shot lake seed, admin workbench |
-| k3d | Namespaces, ClickHouse, LiteLLM, document hub, graph processes, harness processes, observability |
-| k3d when `AUTH=true` | Keycloak in `identity`, RBAC in `foundations` |
+| k3d | Namespaces `acme` and `acme-primary` identity, ClickHouse, Keycloak, RBAC, LiteLLM, document hub, graph processes, harness processes, foundation, observability |
 
-Sibling repositories supply images and seed data. This repository supplies the laptop wiring.
+Sibling repositories supply images and seed data. This repository supplies the laptop wiring. GitOps supplies chart names, versions, and vendored chart directories. This repository does not install Flux.
 
 ```mermaid
 flowchart LR
   Admin["Admin :4180"]
+  Found["foundation :8085"]
   Hub["document-hub.foundations.svc:4177"]
   GW["semantic-gateway.foundations.svc:8080"]
   Harness["harness.foundations.svc:8080"]
@@ -26,6 +26,8 @@ flowchart LR
   Admin --> Harness
   Admin --> KC
   Admin --> RBAC
+  Found --> KC
+  Found --> RBAC
   Hub --> S3
   Hub --> GW
   Harness --> Hub
@@ -41,20 +43,20 @@ flowchart LR
   GW --> KC
   Harness --> KC
   RBAC --> KC
+  Found --> KC
 ```
-
-Keycloak and RBAC run only on the `AUTH=true` profile.
 
 ## Ownership
 
 | Repository | Owns |
 | --- | --- |
-| `red-rover-local` | Compose, k3d profile, local ClickHouse, local LiteLLM, local hub manifests, local Keycloak, local RBAC manifests, observability values, admin workbench, bootstrap scripts |
+| `red-rover-local` | Compose, k3d profile, local ClickHouse, local namespaces, local hub, foundation, and RBAC manifests, chart value overlays, observability values, admin workbench, bootstrap scripts |
+| `red-rover-gitops` | Tenant cluster desired state and the vendored chart catalog. This local profile reads that catalog and does not apply GitOps waves |
 | `red-rover-hub` | Document service image, seed corpus, executable registry |
 | `red-rover-graph` | Graph image and `deploy/local/` for projector, runtime, and gateway |
 | `red-rover-agent-harness` | Harness image and `deploy/local/` for five harness processes |
-| `red-rover-rbac` | RBAC image used when `AUTH=true` |
-| `red-rover-gitops` | Tenant cluster desired state. This local profile copies names and ports from that contract and does not apply GitOps |
+| `red-rover-rbac` | RBAC image |
+| `red-rover-foundation` | Foundation admin image |
 
 ## Cluster DNS used by local workloads
 
@@ -67,16 +69,19 @@ Keycloak and RBAC run only on the `AUTH=true` profile.
 | `clickhouse-data.data.svc.cluster.local` | Graph, harness, RBAC, Grafana, collectors, migrate Job |
 | `host.k3d.internal:9000` | S3 API on host MinIO |
 | `collector-gateway.observability.svc:4317` | OTLP from hub, graph, harness, LiteLLM |
-| `keycloak.identity.svc:8080` | Issuer and JWKS when `AUTH=true` |
-| `rbac.foundations.svc:8080` | Grant resolution when `AUTH=true` |
+| `keycloak.identity.svc:8080` | Issuer, JWKS, and Keycloak admin URL |
+| `rbac.foundations.svc:8080` | Grant resolution |
+| `foundation.foundations.svc:8080` | Foundation admin process. Host NodePort 8085 |
 
-Local hub Service port is `4177`. Tenant GitOps also points harness at `document-hub.foundations.svc:4177`. Local hub NodePort is `30477`, published on host `4177`. Keycloak NodePort is `30808`, published on host `8088`. RBAC NodePort is `30884`, published on host `8084`.
+Local hub NodePort is `30477`, published on host `4177`. Keycloak NodePort is `30808`, published on host `8088`. RBAC NodePort is `30884`, published on host `8084`. Foundation NodePort is `30885`, published on host `8085`.
 
 ## Auth
 
-Default `up.sh` keeps `REQUIRE_AUTH=false` on hub, graph, harness control, and the split harness processes. RBAC manifests also default to `REQUIRE_AUTH=false`. The admin client sends JSON. The admin server adds no bearer token on the default profile.
+Foundation and RBAC manifests set `REQUIRE_AUTH=true`. Hub, gateway, and harness manifests still set `REQUIRE_AUTH=false` so `up.sh` can project the lake. After project and recompute, `up.sh` sets `REQUIRE_AUTH=true` plus issuer, JWKS, RBAC URL, and the matching audience on hub, gateway, harness, registry, session, orchestrator, and worker.
 
-`AUTH=true` starts Keycloak `26.8.4` and RBAC, then sets `REQUIRE_AUTH=true` on hub, gateway, harness control, registry, session, orchestrator, worker, and rbac. Projector and runtime stay `REQUIRE_AUTH=false`. Admin then password-grants `AUTH_USER` and `AUTH_PASSWORD` against client `document-hub` and attaches the access token on hub, gateway, harness, projector, and RBAC proxies. Until those two variables are set, the admin server sends no bearer token.
+Projector and runtime stay `REQUIRE_AUTH=false`.
+
+The workbench Compose default `AUTH` is `false`. When `AUTH=true`, the admin server password-grants `AUTH_USER` and `AUTH_PASSWORD` against client `document-hub` and attaches the access token on hub, gateway, harness, projector, and RBAC proxies. Until those two variables are set, the admin server sends no bearer token.
 
 ## Data stores
 
@@ -86,5 +91,6 @@ Default `up.sh` keeps `REQUIRE_AUTH=false` on hub, graph, harness control, and t
 | Graph and harness records | ClickHouse in namespace `data` |
 | RBAC groups, roles, and grants | ClickHouse database `rbac` |
 | Logs and traces | Loki and Tempo on `red-rover-local-telemetry`, plus ClickHouse `telemetry` and `audit` |
-| Model gateway | LiteLLM image `ghcr.io/berriai/litellm:main-latest` |
-| Identity when `AUTH=true` | Keycloak realm `red-rover` |
+| Model gateway | GitOps chart `litellm-helm` `1.110.4` |
+| Identity | Keycloak chart `keycloakx` `7.4.1`, image `26.8.4`, realm `red-rover` |
+| Keycloak database | CloudNativePG Cluster `keycloak-db` |

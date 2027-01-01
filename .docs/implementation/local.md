@@ -2,9 +2,9 @@
 
 ## Prerequisites
 
-Docker, kubectl, k3d, and Helm. Sibling checkouts `red-rover-hub`, `red-rover-graph`, and `red-rover-agent-harness` next to this repository. `AUTH=true` also needs `red-rover-rbac`.
+Docker, kubectl, k3d, Helm, git, and curl. Sibling checkouts `red-rover-hub`, `red-rover-graph`, `red-rover-agent-harness`, `red-rover-rbac`, `red-rover-foundation`, and `red-rover-gitops` next to this repository.
 
-Copy `.env.example` to `.env` before expecting model steps to succeed. `up.sh` itself does not source `.env`. Compose loads `.env` for MinIO and admin. `apply-inference-secret.sh` sources `.env` for LiteLLM. Pass `AUTH=true` in the process environment; `up.sh` does not read `AUTH` from `.env`.
+Copy `.env.example` to `.env` before expecting model steps to succeed. `up.sh` itself does not source `.env`. Compose loads `.env` for MinIO and admin. `apply-inference-secret.sh` sources `.env` for LiteLLM.
 
 ## Start
 
@@ -14,18 +14,15 @@ Copy `.env.example` to `.env` before expecting model steps to succeed. `up.sh` i
 
 or `make up`.
 
-Auth-on profile:
+The finish banner prints foundation, admin, hub, harness, gateway, Keycloak, RBAC, LiteLLM, MinIO console, Grafana, and Prometheus. It also prints the Keycloak hand-setup path. Realm import has no users.
 
-```sh
-AUTH=true ./scripts/up.sh
-```
-
-The finish banner prints admin, hub, harness, gateway, LiteLLM, MinIO console, ClickHouse, Grafana, and Prometheus. `AUTH=true` also prints Keycloak, RBAC, and a reminder to set `AUTH_USER` and `AUTH_PASSWORD` after creating the Keycloak user. Realm import has no users.
+Create the Keycloak admin credentials and the first Red Rover admin from [`.docs/setup/keycloak-admin.md`](../setup/keycloak-admin.md).
 
 ## Addresses
 
 | Piece | Address |
 | --- | --- |
+| Foundation | http://127.0.0.1:8085 |
 | Admin | http://127.0.0.1:4180 |
 | Document hub | http://127.0.0.1:4177 |
 | Harness | http://127.0.0.1:8080 |
@@ -42,8 +39,6 @@ The finish banner prints admin, hub, harness, gateway, LiteLLM, MinIO console, C
 | RBAC | http://127.0.0.1:8084 |
 | Kubernetes API | host port 6550 |
 
-Keycloak and RBAC answer on those host ports after `AUTH=true`.
-
 ## Rebuild
 
 ```sh
@@ -52,7 +47,7 @@ Keycloak and RBAC answer on those host ports after `AUTH=true`.
 docker compose up -d --build admin
 ```
 
-Hub rebuild is the image build, import, apply, and restart sequence in `up.sh`. There is no separate hub local-build script in this repository. RBAC rebuild is the image build, import, apply, and restart sequence in `AUTH=true ./scripts/up.sh`.
+Hub, RBAC, and foundation rebuilds are the image build, import, apply, and restart sequences in `up.sh`. There is no separate local-build script for those three in this repository.
 
 ## Seed and logs
 
@@ -67,10 +62,9 @@ make logs
 
 ```sh
 ./scripts/status.sh
-AUTH=true ./scripts/status.sh
 ```
 
-`AUTH=true` probes Keycloak certs and RBAC `/readyz`. Admin status is `GET http://127.0.0.1:4180/api/status`.
+`status.sh` probes foundation `/readyz`, Keycloak certs, and RBAC `/readyz`. Admin status is `GET http://127.0.0.1:4180/api/status`.
 
 ## Stop
 
@@ -115,8 +109,9 @@ Laptop-only values committed in manifests and `.env.example`:
 | Grafana | `admin` | `local-grafana-admin` |
 | LiteLLM master key | | `local-litellm` |
 | Keycloak admin | `admin` | `local-keycloak-admin` |
+| Keycloak database | `keycloak` | `local-keycloak-db` |
 
-Default `./scripts/up.sh` keeps auth off on the local hub, gateway, and harness. `AUTH=true` turns auth on and starts Keycloak and RBAC. Admin then password-grants `AUTH_USER` and `AUTH_PASSWORD`. Until those are set it sends no bearer token.
+Cluster hub, gateway, and harness require auth after `up.sh` finishes. The workbench Compose default `AUTH` is `false`. Set `AUTH=true` plus `AUTH_USER` and `AUTH_PASSWORD` when the workbench should attach a token.
 
 ## Checks
 

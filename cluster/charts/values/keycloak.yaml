@@ -1,0 +1,27 @@
+# Local overlay of the GitOps Keycloak chart. Hostname strict stays off for localhost.
+http:
+  relativePath: /
+extraEnv: |
+  - name: KC_HTTP_ENABLED
+    value: "true"
+  - name: KC_HOSTNAME_STRICT
+    value: "false"
+  - name: KC_HEALTH_ENABLED
+    value: "true"
+  - name: KEYCLOAK_ADMIN
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: username
+  - name: KEYCLOAK_ADMIN_PASSWORD
+    valueFrom:
+      secretKeyRef:
+        name: keycloak-admin
+        key: password
+ingress:
+  enabled: false
+service:
+  type: NodePort
+  httpPort: 8080
+  httpNodePort: 30808
+nodeSelector: {}

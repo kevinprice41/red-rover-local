@@ -1,0 +1,24 @@
+# Local overlay of the GitOps LiteLLM chart. MinIO and provider keys stay on the laptop.
+replicaCount: 1
+nodeSelector: {}
+service:
+  type: NodePort
+  port: 4000
+  nodePort: 30400
+masterkeySecretName: litellm
+masterkeySecretKey: LITELLM_MASTER_KEY
+environmentSecrets:
+  - litellm
+proxy_config:
+  model_list:
+    - model_name: decision
+      litellm_params:
+        model: os.environ/LITELLM_UPSTREAM_MODEL
+    - model_name: reasoning
+      litellm_params:
+        model: os.environ/LITELLM_UPSTREAM_MODEL
+  general_settings:
+    master_key: os.environ/LITELLM_MASTER_KEY
+  litellm_settings:
+    drop_params: true
+    set_verbose: false

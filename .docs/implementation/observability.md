@@ -1,17 +1,19 @@
 # Observability
 
-`install-observability.sh` applies Grafana admin Secret and the audit dashboard, then installs pinned Helm charts. MinIO stands in for the telemetry bucket. Node selectors from the tenant profile stay off k3d.
+`install-charts.sh` applies Grafana admin Secret and the audit dashboard, then installs GitOps charts whose versions come from sibling `versions.yaml`. MinIO stands in for the telemetry bucket. Node selectors from the tenant profile stay off k3d.
+
+`install-observability.sh` execs `install-charts.sh`.
 
 ## Charts
 
-| Release | Chart | Version | Namespace |
+| Release | Catalog name | Version | Namespace |
 | --- | --- | --- | --- |
-| monitoring | kube-prometheus-stack | 96.9.5 | observability |
-| loki | loki | 22.6.1 | observability |
+| monitoring | monitoring | 97.3.1 | observability |
+| loki | loki | 22.8.4 | observability |
 | tempo | tempo | 3.2.2 | observability |
-| collector-gateway | opentelemetry-collector | 0.185.0 | observability |
-| collector-agent | opentelemetry-collector | 0.185.0 | observability-node |
-| node-exporter | prometheus-node-exporter | 6.0.1 | observability-node |
+| collector-gateway | collector | 0.185.2 | observability |
+| collector-agent | collector | 0.185.2 | observability-node |
+| node-exporter | node-exporter | 6.0.1 | observability-node |
 
 ## Prometheus and Grafana
 
@@ -68,7 +70,7 @@ Separate chart in `observability-node`. Tolerates every taint. ServiceMonitor la
 
 ## Workload OTLP
 
-Hub, graph, harness, and LiteLLM export to `http://collector-gateway.observability.svc:4317`. The local RBAC Deployment does not set an OTLP endpoint.
+Hub, graph, harness, and LiteLLM export to `http://collector-gateway.observability.svc:4317`. The local RBAC Deployment does not set an OTLP endpoint. The local foundation Deployment does not set an OTLP endpoint.
 
 ## Admin views
 

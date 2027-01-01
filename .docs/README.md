@@ -15,6 +15,7 @@ Current-state documentation for this repository. Pages are taken from scripts, C
 | See buckets and seed | [Lake](implementation/lake.md) |
 | See LiteLLM | [Inference](implementation/inference.md) |
 | See the local hub profile | [Hub](implementation/hub.md) |
+| See the local foundation profile | [Foundation](implementation/foundation.md) |
 | See sibling graph and harness profiles | [Workloads](implementation/workloads.md) |
 | See collectors, Grafana, Loki, and Tempo | [Observability](implementation/observability.md) |
 | Read the admin HTTP contract | [Admin HTTP](implementation/admin-http.md) |
@@ -22,6 +23,7 @@ Current-state documentation for this repository. Pages are taken from scripts, C
 | Look up record shapes | [Data](implementation/data.md) |
 | See bootstrap, chat, and telemetry flows | [Flows](implementation/flows.md) |
 | Start or rebuild the environment | [Local](implementation/local.md) |
+| Create Keycloak admin credentials after setup | [Keycloak admin setup](setup/keycloak-admin.md) |
 | See what the checks cover | [Tests](implementation/tests.md) |
 
 ## Layout
@@ -29,4 +31,5 @@ Current-state documentation for this repository. Pages are taken from scripts, C
 ```text
 .docs/
   implementation/     current state of the repository
+  setup/              operator manuals
 ```

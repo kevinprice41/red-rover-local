@@ -10,7 +10,7 @@ metadata:
   name: document-hub
   namespace: foundations
 data:
-  environmentId: local
+  environmentId: acme-primary
   foundationBucket: red-rover-local-foundation
   productBucket: red-rover-local-products
   issuerUrl: http://keycloak.identity.svc:8080/realms/red-rover
@@ -135,18 +135,3 @@ spec:
       port: 4177
       targetPort: http
       nodePort: 30477
----
-# Client namespaces call this Service only. Until the Foundation Interface
-# design lands, it selects document-hub so the address exists.
-apiVersion: v1
-kind: Service
-metadata:
-  name: interface
-  namespace: foundations
-spec:
-  selector:
-    app.kubernetes.io/name: document-hub
-  ports:
-    - name: http
-      port: 4177
-      targetPort: http
