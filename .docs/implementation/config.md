@@ -60,7 +60,7 @@ Compose sets the four bucket names and mounts `${HUB_CORPUS:-../red-rover-hub/co
 4. Else if `OPENAI_API_KEY` is set, use `openai/${OPENAI_MODEL_ID:-gpt-4o-mini}`.
 5. Else use `openai/gpt-4o-mini`.
 
-Master key default is `local-litellm`. The same value is written to Secret `litellm` in `agents` as `LITELLM_API_KEY`.
+Master key default is `local-litellm`. The same value is written to Secret `litellm` in `foundations` as `LITELLM_API_KEY`.
 
 ## Admin container env
 
@@ -87,9 +87,9 @@ Compose sets:
 
 ## Local ConfigMaps
 
-`knowledge-storage` in `knowledge`: clientId `local`, environmentId `local`, foundation and product buckets, projections prefix `documentation/projections/`, empty `queueUrl`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, empty `issuerUrl`, embedding model `lexical-v1`.
+`knowledge-storage` in `foundations`: clientId `local`, environmentId `local`, foundation and product buckets, projections prefix `documentation/projections/`, empty `queueUrl`, ClickHouse host `clickhouse-data.data.svc.cluster.local`, empty `issuerUrl`, embedding model `lexical-v1`.
 
-`harness` in `agents`: clientId `local`, environmentId `local`, empty `issuerUrl`.
+`harness` in `foundations`: clientId `local`, environmentId `local`, empty `issuerUrl`.
 
 Hub ConfigMap: environmentId `local`, buckets `red-rover-local-foundation` and `red-rover-local-products`.
 
@@ -97,4 +97,4 @@ Hub ConfigMap: environmentId `local`, buckets `red-rover-local-foundation` and `
 
 Graph local processes set `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, MinIO endpoint `http://host.k3d.internal:9000`.
 
-Harness control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `DOCUMENT_HUB_URL=http://document-hub.apps.svc:4177`, `GATEWAY_URL=http://semantic-gateway.knowledge.svc:8080`, `LITELLM_URL=http://litellm.inference.svc:4000`.
+Harness control sets `STORE_BACKEND=clickhouse`, `REQUIRE_AUTH=false`, `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`, `GATEWAY_URL=http://semantic-gateway.foundations.svc:8080`, `LITELLM_URL=http://litellm.foundations.svc:4000`.

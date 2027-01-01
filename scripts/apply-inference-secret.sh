@@ -25,8 +25,9 @@ if [ -z "$UPSTREAM" ]; then
   fi
 fi
 
-kubectl -n inference create secret generic litellm \
+kubectl -n foundations create secret generic litellm \
   --from-literal=LITELLM_MASTER_KEY="$MASTER_KEY" \
+  --from-literal=LITELLM_API_KEY="$MASTER_KEY" \
   --from-literal=LITELLM_UPSTREAM_MODEL="$UPSTREAM" \
   --from-literal=AWS_ACCESS_KEY_ID="${AWS_ACCESS_KEY_ID:-}" \
   --from-literal=AWS_SECRET_ACCESS_KEY="${AWS_SECRET_ACCESS_KEY:-}" \
@@ -34,10 +35,6 @@ kubectl -n inference create secret generic litellm \
   --from-literal=AWS_REGION_NAME="${AWS_DEFAULT_REGION:-us-east-1}" \
   --from-literal=ANTHROPIC_API_KEY="${ANTHROPIC_API_KEY:-}" \
   --from-literal=OPENAI_API_KEY="${OPENAI_API_KEY:-}" \
-  --dry-run=client -o yaml | kubectl apply -f -
-
-kubectl -n agents create secret generic litellm \
-  --from-literal=LITELLM_API_KEY="$MASTER_KEY" \
   --dry-run=client -o yaml | kubectl apply -f -
 
 echo "LiteLLM upstream model: ${UPSTREAM}"

@@ -1,16 +1,16 @@
 # Local stand-in for the GitOps LiteLLM gateway.
-# Service DNS matches the cluster contract: litellm.inference.svc:4000
+# Service DNS matches the cluster contract: litellm.foundations.svc:4000
 apiVersion: v1
 kind: ServiceAccount
 metadata:
   name: model-gateway
-  namespace: inference
+  namespace: foundations
 ---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: litellm
-  namespace: inference
+  namespace: foundations
 spec:
   replicas: 1
   selector:
@@ -79,7 +79,7 @@ apiVersion: v1
 kind: Service
 metadata:
   name: litellm
-  namespace: inference
+  namespace: foundations
 spec:
   type: NodePort
   selector:

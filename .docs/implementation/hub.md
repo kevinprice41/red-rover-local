@@ -10,7 +10,7 @@ This repository owns the local document-hub profile. The image and process live 
 
 ## Objects
 
-Namespace `apps`. Kustomization sets that namespace.
+Namespace `foundations`. Kustomization sets that namespace.
 
 | Object | Name |
 | --- | --- |
@@ -32,8 +32,8 @@ Image `red-rover/document-hub:local`. User 65532. Port 4177. Read-only root. `/t
 | `PORT` | `4177` |
 | `FOUNDATION_BUCKET` | ConfigMap `foundationBucket` |
 | `PRODUCT_BUCKET` | ConfigMap `productBucket` |
-| `GATEWAY_URL` | `http://semantic-gateway.knowledge.svc:8080` |
-| `PROJECTOR_URL` | `http://projector.knowledge.svc:8080` |
+| `GATEWAY_URL` | `http://semantic-gateway.foundations.svc:8080` |
+| `PROJECTOR_URL` | `http://projector.foundations.svc:8080` |
 | `ENVIRONMENT_ID` | ConfigMap `environmentId` |
 | `REQUIRE_AUTH` | `false` |
 | `AWS_ACCESS_KEY_ID` | `local-access` |
@@ -47,7 +47,7 @@ Readiness `/readyz`. Liveness `/healthz`.
 
 Cluster port `4177` to container `4177`. NodePort `30477`. Host port `4177`.
 
-Harness local profile uses `DOCUMENT_HUB_URL=http://document-hub.apps.svc:4177`. Admin Compose uses `HUB_URL=http://host.docker.internal:4177`.
+Harness local profile uses `DOCUMENT_HUB_URL=http://document-hub.foundations.svc:4177`. Admin Compose uses `HUB_URL=http://host.docker.internal:4177`.
 
 ## Auth
 

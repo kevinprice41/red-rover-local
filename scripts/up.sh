@@ -74,8 +74,8 @@ echo "==> LiteLLM"
 docker pull ghcr.io/berriai/litellm:main-latest
 "$ROOT/scripts/import-image.sh" ghcr.io/berriai/litellm:main-latest
 kubectl apply -k "$ROOT/cluster/inference"
-kubectl -n inference rollout restart deployment/litellm
-kubectl -n inference rollout status deployment/litellm --timeout=180s
+kubectl -n foundations rollout restart deployment/litellm
+kubectl -n foundations rollout status deployment/litellm --timeout=180s
 
 echo "==> build and deploy graph"
 "$GRAPH_DIR/scripts/local-build.sh"
@@ -87,16 +87,18 @@ echo "==> build and deploy document hub"
 docker build -f "$HUB_DIR/deploy/docker/Dockerfile" -t red-rover/document-hub:local "$HUB_DIR"
 "$ROOT/scripts/import-image.sh" red-rover/document-hub:local
 kubectl apply -k "$ROOT/cluster/hub"
-kubectl -n apps rollout restart deployment/document-hub
-kubectl -n apps rollout status deployment/document-hub --timeout=180s
+kubectl -n foundations rollout restart deployment/document-hub
+kubectl -n foundations rollout status deployment/document-hub --timeout=180s
 
 echo "==> project the seed lake"
-kubectl -n knowledge rollout status deployment/projector --timeout=180s
-kubectl -n knowledge rollout status deployment/semantic-runtime --timeout=180s
-kubectl -n knowledge rollout status deployment/semantic-gateway --timeout=180s
-kubectl -n knowledge exec deploy/projector -- python -c "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8080/project', method='POST'))"
-kubectl -n knowledge exec deploy/semantic-runtime -- python -c "import json,urllib.request; products=json.load(urllib.request.urlopen('http://document-hub.apps.svc:4177/v1/status'))['products'];
+kubectl -n foundations rollout status deployment/projector --timeout=180s
+kubectl -n foundations rollout status deployment/semantic-runtime --timeout=180s
+kubectl -n foundations rollout status deployment/semantic-gateway --timeout=180s
+kubectl -n foundations exec deploy/projector -- python -c "import urllib.request; urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8080/project', method='POST'))"
+kubectl -n foundations exec deploy/semantic-runtime -- python -c "import json,urllib.request; products=json.load(urllib.request.urlopen('http://document-hub.foundations.svc:4177/v1/status'))['products'];
 [urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8080/recompute', data=json.dumps({'productId': product}).encode(), headers={'content-type':'application/json'}, method='POST')) for product in products]"
+
+"$ROOT/scripts/check-namespaces.sh"
 
 echo
 echo "Local environment is up."

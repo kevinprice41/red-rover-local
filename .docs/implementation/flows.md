@@ -19,7 +19,8 @@ flowchart TB
   Hub[document-hub image]
   Project[projector /project]
   Recompute[runtime /recompute per product]
-  Require --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> OBS --> LLM --> Graph --> Harness --> Hub --> Project --> Recompute
+  Check[check-namespaces.sh]
+  Require --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> OBS --> LLM --> Graph --> Harness --> Hub --> Project --> Recompute --> Check
 ```
 
 If the cluster exists and host port 3000 is unpublished, `up.sh` deletes and recreates the cluster.

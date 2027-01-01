@@ -33,20 +33,12 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: clickhouse-users
-  namespace: knowledge
+  namespace: foundations
 type: Opaque
 stringData:
   loom_writer: local-loom-writer
   knowledge_writer: local-knowledge-writer
   knowledge_reader: local-knowledge-reader
----
-apiVersion: v1
-kind: Secret
-metadata:
-  name: clickhouse-users
-  namespace: agents
-type: Opaque
-stringData:
   agents_writer: local-agents-writer
   agents_reader: local-agents-reader
   evals_writer: local-evals-writer

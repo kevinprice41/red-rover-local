@@ -10,7 +10,7 @@ Only `schema_migrator` is declared in `users.xml`, password `local-schema-migrat
 
 ## Secrets
 
-Secret `clickhouse-users` is copied into `data`, `knowledge`, `agents`, and `observability` with the keys each namespace needs. Passwords are `local-<user>` with hyphens, for example `local-loom-writer`.
+Secret `clickhouse-users` is copied into `data`, `foundations`, and `observability` with the keys each namespace needs. Passwords are `local-<user>` with hyphens, for example `local-loom-writer`.
 
 ## Migrate Job
 
