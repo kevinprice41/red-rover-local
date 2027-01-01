@@ -17,7 +17,7 @@
 
 kube-prometheus-stack fullname `monitoring`. Node exporter inside that chart is disabled. Alertmanager is disabled. Prometheus is NodePort `30090`, retention 2d / 4GB, PVC 5Gi. ServiceMonitor and PodMonitor selectors use namespace label `red-rover.io/metrics: "true"`.
 
-Grafana is NodePort `30300`. Admin Secret `grafana-admin` is `admin` / `local-grafana-admin`. Persistence 1Gi. Plugin `grafana-clickhouse-datasource`. Anonymous auth and generic OAuth are off. Ingress is off.
+Grafana is NodePort `30300`. Admin Secret `grafana-admin` is `admin` / `local-grafana-admin`. Persistence 1Gi. Plugin `grafana-clickhouse-datasource`. Anonymous auth and generic OAuth are off. Ingress is off. The Keycloak realm includes client `grafana`, and this local Grafana profile keeps generic OAuth off.
 
 Datasources:
 
@@ -68,7 +68,7 @@ Separate chart in `observability-node`. Tolerates every taint. ServiceMonitor la
 
 ## Workload OTLP
 
-Hub, graph, harness, and LiteLLM export to `http://collector-gateway.observability.svc:4317`.
+Hub, graph, harness, and LiteLLM export to `http://collector-gateway.observability.svc:4317`. The local RBAC Deployment does not set an OTLP endpoint.
 
 ## Admin views
 

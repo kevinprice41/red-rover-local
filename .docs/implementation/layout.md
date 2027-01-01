@@ -29,10 +29,10 @@ red-rover-local/
 
 | Path | Role |
 | --- | --- |
-| `scripts/up.sh` | Full bootstrap |
+| `scripts/up.sh` | Full bootstrap. Default `AUTH=false`. `AUTH=true` starts Keycloak and RBAC |
 | `scripts/check-namespaces.sh` | Require current namespaces and foundations Deployments |
 | `scripts/down.sh` | Delete cluster and stop Compose |
-| `scripts/status.sh` | Compose, pods, selected health URLs |
+| `scripts/status.sh` | Compose, pods, selected health URLs. `AUTH=true` also probes certs and RBAC `/readyz` |
 | `scripts/require.sh` | Require docker, kubectl, k3d, helm, and a running Docker daemon |
 | `scripts/seed-lake.sh` | Create buckets and sync hub corpus |
 | `scripts/import-image.sh` | `docker save` into the k3d node with `ctr import` |
@@ -43,7 +43,7 @@ red-rover-local/
 
 | Path | Role |
 | --- | --- |
-| `cluster/k3d.yaml` | Cluster `red-rover`, API port 6550, host port maps |
+| `cluster/k3d.yaml` | Cluster `red-rover`, API port 6550, host port maps including 8088 and 8084 |
 | `cluster/kustomization.yaml` | Namespaces, knowledge and harness ConfigMaps, ClickHouse, inference |
 | `cluster/namespaces.yaml` | Seven namespaces |
 | `cluster/config/knowledge-storage.yaml` | Local knowledge ConfigMap |
@@ -64,12 +64,20 @@ red-rover-local/
 | `cluster/clickhouse/migrations/008_evals_grants.sql` | Evals grants |
 | `cluster/clickhouse/migrations/009_otel_writer_select.sql` | Collector SELECT grants |
 | `cluster/clickhouse/migrations/010_run_events.sql` | `agents.run_events` |
+| `cluster/clickhouse/migrations/011_rbac.sql` | RBAC database and tables |
+| `cluster/clickhouse/migrations/012_rbac_seed.sql` | RBAC groups, roles, and group grants |
+| `cluster/clickhouse/migrations/013_rbac_grants.sql` | RBAC grants |
+| `cluster/identity/kustomization.yaml` | Keycloak objects and realm ConfigMap |
+| `cluster/identity/keycloak.yaml` | Keycloak Deployment and NodePort Service |
+| `cluster/identity/red-rover-realm.json` | Realm `red-rover` with empty `users` |
+| `cluster/rbac/kustomization.yaml` | RBAC objects in `foundations` |
+| `cluster/rbac/workloads.yaml` | RBAC ServiceAccount, ConfigMap, Deployment, Service |
 | `cluster/inference/kustomization.yaml` | LiteLLM objects and config ConfigMap |
 | `cluster/inference/litellm.yaml` | LiteLLM Deployment and Service |
 | `cluster/inference/config.yaml` | Model aliases and audit callback |
 | `cluster/inference/audit_callback.py` | Usage audit JSON to stdout |
 | `cluster/hub/kustomization.yaml` | Hub objects in `foundations` |
-| `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, Service |
+| `cluster/hub/workloads.yaml` | Hub ServiceAccount, ConfigMap, Deployment, Services |
 | `cluster/observability/kustomization.yaml` | Grafana secret and audit dashboard |
 | `cluster/observability/secrets.yaml` | Grafana admin Secret |
 | `cluster/observability/dashboards.yaml` | Audit dashboard ConfigMap |
@@ -80,7 +88,7 @@ red-rover-local/
 | `cluster/observability/values/collector-agent.yaml` | Collector agent values |
 | `cluster/observability/values/node-exporter.yaml` | Node exporter values |
 
-`cluster/kustomization.yaml` does not include `cluster/hub`. `up.sh` applies hub after the image is built.
+`cluster/kustomization.yaml` does not include `cluster/hub`, `cluster/identity`, or `cluster/rbac`. `up.sh` applies hub after the image is built. `AUTH=true` applies identity and RBAC after ClickHouse migrate.
 
 ## Admin
 
@@ -90,13 +98,13 @@ red-rover-local/
 | `admin/package-lock.json` | Lockfile used by the image `npm ci` |
 | `admin/Dockerfile` | Node 22 build, then `node server.mjs` |
 | `admin/.dockerignore` | Excludes `node_modules` and `dist` |
-| `admin/server.mjs` | Static UI, proxies, status, ontology, observability, design docs |
+| `admin/server.mjs` | Static UI, proxies, status, ontology, observability, design docs, optional Keycloak password grant |
 | `admin/vite.config.ts` | Dev server 4181 proxies `/api` to 4180 |
 | `admin/index.html` | Workbench HTML shell |
 | `admin/tsconfig.json` | TypeScript config |
 | `admin/src/main.tsx` | React mount |
-| `admin/src/App.tsx` | Hash routes and nav |
-| `admin/src/store.tsx` | Status, product trees, registry dial, chat session |
+| `admin/src/App.tsx` | Hash routes, nav, and auth user rail |
+| `admin/src/store.tsx` | Status, product trees, registry dial, chat session, auth flags |
 | `admin/src/api.ts` | JSON fetch helper and scope payload |
 | `admin/src/types.ts` | Workbench record types |
 | `admin/src/styles.css` | Workbench styles |

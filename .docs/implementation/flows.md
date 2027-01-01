@@ -12,6 +12,9 @@ flowchart TB
   Apply[kubectl apply -k cluster]
   Secret[LiteLLM secrets]
   CH[ClickHouse restart and migrate]
+  AuthOn{AUTH=true?}
+  KC[Keycloak 26.8.4 and RBAC]
+  Scale[scale Keycloak and RBAC to 0]
   OBS[Helm observability]
   LLM[LiteLLM image]
   Graph[graph local-build]
@@ -19,11 +22,20 @@ flowchart TB
   Hub[document-hub image]
   Project[projector /project]
   Recompute[runtime /recompute per product]
+  Enable[REQUIRE_AUTH=true on hub gateway harness rbac]
+  Disable[REQUIRE_AUTH=false on hub gateway harness]
   Check[check-namespaces.sh]
-  Require --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> OBS --> LLM --> Graph --> Harness --> Hub --> Project --> Recompute --> Check
+  Require --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> AuthOn
+  AuthOn -->|yes| KC --> OBS
+  AuthOn -->|no| Scale --> OBS
+  OBS --> LLM --> Graph --> Harness --> Hub --> Project --> Recompute --> AuthOn2{AUTH=true?}
+  AuthOn2 -->|yes| Enable --> Check
+  AuthOn2 -->|no| Disable --> Check
 ```
 
-If the cluster exists and host port 3000 is unpublished, `up.sh` deletes and recreates the cluster.
+If the cluster exists and host port 3000 is unpublished, `up.sh` deletes and recreates the cluster. If `AUTH=true` and host ports 8088 or 8084 are unpublished, it recreates as well.
+
+Project and recompute run before `REQUIRE_AUTH` is turned on.
 
 ## Teardown
 
@@ -67,12 +79,19 @@ Foundation, products, and projections sync with `--delete`. Clients and industri
 sequenceDiagram
   participant UI as Chat page
   participant BFF as admin server
+  participant KC as Keycloak
   participant H as harness
   participant Hub as document-hub
   participant GW as semantic-gateway
   participant LLM as LiteLLM
   UI->>BFF: POST /api/harness/v1/runs
-  BFF->>H: proxy
+  alt AUTH=true and AUTH_USER set
+    BFF->>KC: password grant document-hub
+    KC-->>BFF: access token
+    BFF->>H: proxy with Bearer
+  else default AUTH=false
+    BFF->>H: proxy with no bearer
+  end
   H->>Hub: DOCUMENT_HUB_URL
   H->>GW: GATEWAY_URL
   H->>LLM: LITELLM_URL
@@ -86,13 +105,36 @@ Waiting runs POST `/input` and poll again.
 ```mermaid
 sequenceDiagram
   participant UI as Chat page
+  participant BFF as admin server
   participant Hub as document-hub
-  UI->>Hub: PUT /v1/documents
-  UI->>Hub: POST /v1/products/namespace/project
-  UI->>Hub: GET neighborhood
+  UI->>BFF: PUT /api/hub/v1/documents
+  BFF->>Hub: proxy
+  UI->>BFF: POST /api/hub/v1/products/namespace/project
+  BFF->>Hub: proxy
+  UI->>BFF: GET neighborhood
+  BFF->>Hub: proxy
 ```
 
-The admin proxy path is `/api/hub/...`. Project failures are ignored by the attach path.
+The admin proxy path is `/api/hub/...`. Project failures are ignored by the attach path. When `AUTH=true` and credentials are set, the proxy adds the bearer token.
+
+## Auth-on grant
+
+```mermaid
+sequenceDiagram
+  participant Admin as admin server
+  participant KC as Keycloak
+  participant API as hub gateway harness rbac
+  Admin->>Admin: AUTH=true
+  alt AUTH_USER and AUTH_PASSWORD set
+    Admin->>KC: grant_type=password client_id=document-hub
+    KC-->>Admin: access_token
+    Admin->>API: Authorization Bearer
+  else credentials empty
+    Admin->>API: no bearer token
+  end
+```
+
+Realm import has no users. The operator creates the Keycloak user, then sets `AUTH_USER` and `AUTH_PASSWORD`.
 
 ## Save evaluation
 

@@ -11,5 +11,7 @@ data:
   projectionsPrefix: documentation/projections/
   queueUrl: ""
   clickhouseHost: clickhouse-data.data.svc.cluster.local
-  issuerUrl: ""
+  issuerUrl: http://keycloak.identity.svc:8080/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
   embeddingModel: lexical-v1

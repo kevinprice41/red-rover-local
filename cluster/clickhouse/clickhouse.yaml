@@ -26,6 +26,8 @@ stringData:
   agents_reader: local-agents-reader
   evals_writer: local-evals-writer
   evals_reader: local-evals-reader
+  rbac_writer: local-rbac-writer
+  rbac_reader: local-rbac-reader
   backup: local-backup
   schema_migrator: local-schema-migrator
 ---
@@ -43,6 +45,8 @@ stringData:
   agents_reader: local-agents-reader
   evals_writer: local-evals-writer
   evals_reader: local-evals-reader
+  rbac_writer: local-rbac-writer
+  rbac_reader: local-rbac-reader
 ---
 apiVersion: v1
 kind: Secret

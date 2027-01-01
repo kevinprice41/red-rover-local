@@ -34,6 +34,12 @@ ports:
   - port: 9090:30090
     nodeFilters:
       - loadbalancer
+  - port: 8088:30808
+    nodeFilters:
+      - loadbalancer
+  - port: 8084:30884
+    nodeFilters:
+      - loadbalancer
 options:
   k3d:
     wait: true

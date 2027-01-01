@@ -1,0 +1,119 @@
+# Local RBAC. Default REQUIRE_AUTH is false. AUTH=true sets it to true.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: rbac
+  namespace: foundations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rbac
+  namespace: foundations
+data:
+  issuerUrl: http://keycloak.identity.svc:8080/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  clickhouseHost: clickhouse-data.data.svc.cluster.local
+  bootstrapAdmins: user-187
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: rbac
+  namespace: foundations
+  labels:
+    app.kubernetes.io/name: rbac
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: rbac
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: rbac
+        app.kubernetes.io/part-of: foundations
+    spec:
+      serviceAccountName: rbac
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: rbac
+          image: red-rover/rbac:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REQUIRE_AUTH
+              value: "false"
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: issuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: rbac
+            - name: STORE_BACKEND
+              value: clickhouse
+            - name: CLICKHOUSE_HOST
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: clickhouseHost
+            - name: CLICKHOUSE_USER
+              value: rbac_writer
+            - name: CLICKHOUSE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: clickhouse-users
+                  key: rbac_writer
+            - name: RBAC_BOOTSTRAP_ADMINS
+              valueFrom:
+                configMapKeyRef:
+                  name: rbac
+                  key: bootstrapAdmins
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: rbac
+  namespace: foundations
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: rbac
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30884

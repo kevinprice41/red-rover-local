@@ -206,7 +206,13 @@ export type EvalRun = {
   }[];
 };
 
+export type AuthPayload = {
+  enabled: boolean;
+  user: string;
+};
+
 export type StatusPayload = {
+  auth?: AuthPayload;
   services: Record<string, { ok: boolean; error?: string }>;
 };
 

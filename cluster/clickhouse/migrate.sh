@@ -47,6 +47,8 @@ ensure_user agents_writer "${agents_writer:-}" default
 ensure_user agents_reader "${agents_reader:-}" readonly
 ensure_user evals_writer "${evals_writer:-}" default
 ensure_user evals_reader "${evals_reader:-}" readonly
+ensure_user rbac_writer "${rbac_writer:-}" default
+ensure_user rbac_reader "${rbac_reader:-}" readonly
 ensure_user backup "${backup:-}" default
 
 ch --query "

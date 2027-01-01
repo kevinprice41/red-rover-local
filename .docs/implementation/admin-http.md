@@ -4,16 +4,24 @@
 
 Vite dev server is port 4181 and proxies `/api` to 4180.
 
+## Auth grant
+
+`AUTH` is enabled only when the env value lowercases to `true`. `reviewToken` returns an empty string when auth is off, or when `AUTH_USER` or `AUTH_PASSWORD` is empty. Otherwise it password-grants Keycloak client `document-hub` at `/realms/red-rover/protocol/openid-connect/token` and caches the access token until 15 seconds before expiry.
+
+Hub, gateway, harness, projector, and RBAC proxies attach `Authorization: Bearer` when that token is present. Ontology fetch uses the same headers. Until `AUTH_USER` and `AUTH_PASSWORD` are set, the server sends no bearer token.
+
 ## Routes
 
 | Method | Path | Behavior |
 | --- | --- | --- |
 | GET | `/healthz` | `{ status: "ok", process: "admin" }` |
-| GET | `/api/status` | Service probes, ClickHouse databases and counts, store names, host links |
+| GET | `/api/auth` | `{ enabled, user }` |
+| GET | `/api/status` | Service probes, ClickHouse databases and counts, store names, host links, auth payload |
 | * | `/api/hub/*` | Proxy to `HUB_URL` |
 | * | `/api/gateway/*` | Proxy to `GATEWAY_URL` |
 | * | `/api/harness/*` | Proxy to `HARNESS_URL` |
 | * | `/api/projector/*` | Proxy to `PROJECTOR_URL` |
+| * | `/api/rbac/*` | Proxy to `RBAC_URL` |
 | GET | `/api/observability` | Grafana, Prometheus, ClickHouse table counts |
 | GET | `/api/observability/audit` | Audit rows |
 | GET | `/api/observability/telemetry` | Sampled logs and traces |
@@ -28,7 +36,9 @@ Proxy failures return 502 `{ error }`. Design path `..` or a path outside the gr
 
 ## Status payload
 
-`environmentId` is `local`. Services probed:
+`environmentId` is `local`. `auth.enabled` follows `AUTH`. `auth.user` is `AUTH_USER` when auth is enabled, otherwise empty.
+
+Services probed:
 
 | Key | URL |
 | --- | --- |
@@ -42,6 +52,8 @@ Proxy failures return 502 `{ error }`. Design path `..` or a path outside the gr
 | grafana | `/api/health` |
 | prometheus | `/-/ready` |
 | clickhouse | `SELECT 1` |
+| keycloak | certs URL when `AUTH=true`, otherwise `{ ok: false }` |
+| rbac | `/readyz` when `AUTH=true`, otherwise `{ ok: false }` |
 
 Counts: `loom.records`, `loom.edges`, `knowledge.findings`, `agents.runs`, `audit.otel_logs`, `telemetry.otel_logs`, `telemetry.otel_traces`. Missing tables become `null`.
 
@@ -74,4 +86,4 @@ Roots default to `/docs/hub`, `/docs/graph`, `/docs/harness`. Compose mounts sib
 
 ## UI usage
 
-React pages call `/api/status`, `/api/hub`, `/api/harness`, `/api/ontology`, `/api/observability`, and `/api/design`. They do not call `/api/gateway` or `/api/projector`.
+React pages call `/api/status`, `/api/hub`, `/api/harness`, `/api/ontology`, `/api/observability`, and `/api/design`. They do not call `/api/gateway`, `/api/projector`, `/api/rbac`, or `/api/auth`. The store reads `auth` from `/api/status`.

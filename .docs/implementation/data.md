@@ -4,7 +4,7 @@ Shapes used by the local workbench and bootstrap. Hub, graph, and harness own th
 
 ## Status
 
-`GET /api/status` returns `environmentId`, `services`, `stores`, and `links`. The UI type only requires `services`.
+`GET /api/status` returns `environmentId`, `auth`, `services`, `stores`, and `links`. `auth` is `{ enabled, user }`. The UI type requires `services` and may include `auth`.
 
 ## Product tree
 
@@ -65,6 +65,8 @@ Audit payload: `ready`, `rows` with timestamp, action, decision, runId, evalRunI
 | 005 | `agents.sessions`, `agents.runs`, `agents.turns`, `agents.plans`, `agents.checkpoints`, `agents.facts`, `agents.registry` |
 | 007 | `evals.definitions`, `evals.cases_def`, `evals.fixtures`, `evals.executions`, `evals.case_results` |
 | 010 | `agents.run_events` |
+| 011 | `rbac.users`, `rbac.groups`, `rbac.roles`, `rbac.group_grants`, `rbac.group_denies`, `rbac.user_groups`, `rbac.user_roles`, `rbac.user_grants`, `rbac.user_denies` |
+| 012 | seed rows for `rbac.roles`, `rbac.groups`, and `rbac.group_grants`. No `rbac.users` rows |
 
 Collector `create_schema` creates `telemetry` and `audit` OpenTelemetry tables.
 

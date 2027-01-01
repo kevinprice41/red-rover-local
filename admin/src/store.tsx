@@ -43,6 +43,8 @@ type Store = {
   resetConversation: () => void;
   refreshScope: () => Promise<void>;
   refreshTrees: () => Promise<void>;
+  authEnabled: boolean;
+  authUser: string;
 };
 
 const StoreContext = createContext<Store | null>(null);
@@ -90,6 +92,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [currentRun, setCurrentRun] = useState<RunRecord | null>(null);
   const [runEvents, setRunEvents] = useState<{ type?: string; stepId?: string; capability?: string; text?: string }[]>([]);
+  const [authUser, setAuthUser] = useState("");
+  const authEnabled = Boolean(status?.auth?.enabled);
 
   const refreshTrees = useCallback(async () => {
     const next = await loadTrees();
@@ -121,6 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const [statusPayload] = await Promise.all([request<StatusPayload>("/api/status"), refreshTrees()]);
         if (!cancelled) {
           setStatus(statusPayload);
+          setAuthUser(statusPayload.auth?.user || "");
           setReady(true);
         }
       } catch (err) {
@@ -199,6 +204,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       refreshScope,
       refreshTrees,
+      authEnabled,
+      authUser,
     }),
     [
       ready,
@@ -219,6 +226,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       runEvents,
       refreshScope,
       refreshTrees,
+      authEnabled,
+      authUser,
     ],
   );
 
