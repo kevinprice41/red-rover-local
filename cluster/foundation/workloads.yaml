@@ -1,0 +1,141 @@
+# Local foundation admin UI. Image tag matches the sibling :local build.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: foundation
+  namespace: foundations
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: foundation
+  namespace: foundations
+data:
+  clientId: acme
+  environmentId: acme-primary
+  issuerUrl: http://keycloak.identity.svc:8080/realms/red-rover
+  publicIssuerUrl: http://127.0.0.1:8088/realms/red-rover
+  jwksUrl: http://keycloak.identity.svc:8080/realms/red-rover/protocol/openid-connect/certs
+  rbacUrl: http://rbac.foundations.svc:8080
+  keycloakAdminUrl: http://keycloak.identity.svc:8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: foundation
+  namespace: foundations
+  labels:
+    app.kubernetes.io/name: foundation
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: foundation
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: foundation
+        app.kubernetes.io/part-of: foundation
+        red-rover.io/component: foundation-admin
+    spec:
+      serviceAccountName: foundation
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: foundation
+          image: red-rover/foundation:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: REQUIRE_AUTH
+              value: "true"
+            - name: CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: clientId
+            - name: ENVIRONMENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: environmentId
+            - name: ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: issuerUrl
+            - name: PUBLIC_ISSUER_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: publicIssuerUrl
+            - name: JWKS_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: jwksUrl
+            - name: TOKEN_AUDIENCE
+              value: foundation
+            - name: RBAC_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: rbacUrl
+            - name: KEYCLOAK_ADMIN_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: foundation
+                  key: keycloakAdminUrl
+            - name: KEYCLOAK_REALM
+              value: red-rover
+            - name: KEYCLOAK_ADMIN_CLIENT_ID
+              value: foundation-admin
+            - name: KEYCLOAK_ADMIN_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: foundation-admin
+                  key: client_secret
+                  optional: true
+            - name: WEB_ROOT
+              value: /app/web
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: foundation
+  namespace: foundations
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: foundation
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      nodePort: 30885

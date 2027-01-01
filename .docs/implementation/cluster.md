@@ -17,22 +17,23 @@
 | 9090 | 30090 | Prometheus |
 | 8088 | 30808 | Keycloak |
 | 8084 | 30884 | RBAC |
+| 8085 | 30885 | foundation |
 
-Host ports 8088 and 8084 are always mapped. `AUTH=true` recreates an existing cluster when either of those ports is unpublished.
+`up.sh` recreates an existing cluster when host ports 8085, 8088, 8084, or 3000 are unpublished.
 
 ## Namespaces
 
 | Namespace | Pod security |
 | --- | --- |
 | `foundations` | restricted |
-| `local` | restricted |
-| `local-data` | baseline |
+| `acme` | restricted |
+| `acme-data` | baseline |
 | `data` | baseline |
 | `identity` | baseline |
 | `observability` | baseline |
 | `observability-node` | privileged |
 
-Every namespace has label `red-rover.io/metrics: "true"`. Default `up.sh` creates `identity` and leaves Keycloak unstarted. `AUTH=true` runs Keycloak in `identity`.
+Every namespace has label `red-rover.io/metrics: "true"`. Namespaces `acme` and `acme-data` also have `red-rover.io/client: acme`. Chart install creates `cnpg-system` and `keda`.
 
 ## Cluster kustomization
 
@@ -42,21 +43,32 @@ Every namespace has label `red-rover.io/metrics: "true"`. Default `up.sh` create
 - ConfigMap `knowledge-storage` in `foundations`
 - ConfigMap `harness` in `foundations`
 - ClickHouse kustomization, including the migrate Job
-- LiteLLM kustomization
 
-It does not apply hub, graph, harness, Keycloak, RBAC, or observability Helm releases. Those are applied later by `up.sh`.
+It does not apply hub, foundation, graph, harness, identity, RBAC, LiteLLM, or observability Helm releases. Those are applied later by `up.sh` and `install-charts.sh`.
+
+ConfigMaps `knowledge-storage` and `harness` set `clientId: acme` and `environmentId: acme-primary`.
 
 ## Keycloak
 
-`cluster/identity` is applied only when `AUTH=true`. Image `quay.io/keycloak/keycloak:26.8.4`. Args `start-dev --import-realm --http-enabled=true --hostname-strict=false`. Realm file `red-rover-realm.json` is mounted at `/opt/keycloak/data/import`. Admin user `admin` / `local-keycloak-admin`. Readiness and liveness GET `/realms/red-rover`. Service `keycloak` is NodePort `30808`. Cluster DNS is `keycloak.identity.svc:8080`.
+`install-charts.sh` applies `cluster/identity`, waits for CloudNativePG Cluster `keycloak-db`, then Helm-installs GitOps chart `keycloak`.
 
-Realm `red-rover` has `sslRequired` `none`, access token lifespan 3600, and `users` `[]`. Public clients `document-hub`, `semantic-gateway`, `agent-harness`, and `rbac` enable direct access grants and stamp claim `environment=local`. Confidential client `grafana` has secret `local-grafana-oauth`. Local Grafana generic OAuth stays off.
+`cluster/identity` holds Secrets `keycloak-admin` (`admin` / `local-keycloak-admin`) and `keycloak-db` (`keycloak` / `local-keycloak-db`), Cluster `keycloak-db` with one instance, Postgres 17, 2Gi default storage, no node selector, `max_connections` 100, and ConfigMap `realm-red-rover` generated from `red-rover-realm.json`.
+
+Local chart overlay `cluster/charts/values/keycloak.yaml` sets `http.relativePath: /`, hostname strict off, Ingress disabled, NodePort `30808`, and empty node selector. Chart default relative path is `/auth`. Local Keycloak therefore serves realm URLs at `/realms/red-rover`.
+
+GitOps Service `keycloak` is applied after the chart so cluster DNS stays `keycloak.identity.svc:8080`. The chart Service name is `keycloak-http`.
+
+Realm `red-rover` has `users` `[]`. Public clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, and `foundation` enable direct access grants. Environment claim comes from user attribute `environment`. Confidential client `foundation-admin` has service accounts enabled and no realm-management roles in the import. Confidential client `grafana` has secret `local-grafana-oauth`. Local Grafana generic OAuth stays off.
+
+Hand setup is [`.docs/setup/keycloak-admin.md`](../setup/keycloak-admin.md).
 
 ## RBAC
 
-`cluster/rbac` is applied only when `AUTH=true`. Image `red-rover/rbac:local` is built from sibling `red-rover-rbac`. Namespace `foundations`. Default env `REQUIRE_AUTH=false`. ConfigMap `rbac` sets issuer, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is NodePort `30884`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`.
+`up.sh` builds `red-rover/rbac:local` and applies `cluster/rbac`. Namespace `foundations`. Env `REQUIRE_AUTH=true`. ConfigMap `rbac` sets issuer, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is NodePort `30884`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`.
 
-`AUTH=true` later sets `REQUIRE_AUTH=true` on the RBAC Deployment.
+## Foundation
+
+`up.sh` builds `red-rover/foundation:local` and applies `cluster/foundation`. Details in [foundation.md](foundation.md).
 
 ## CoreDNS
 

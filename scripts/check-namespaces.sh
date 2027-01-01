@@ -27,8 +27,9 @@ require_deploy() {
 
 require_ns foundations
 require_ns data
-require_ns local
-require_ns local-data
+require_ns identity
+require_ns acme
+require_ns acme-data
 require_ns observability
 
 forbid_ns apps
@@ -45,6 +46,8 @@ require_deploy registry
 require_deploy session
 require_deploy orchestrator
 require_deploy worker
+require_deploy rbac
+require_deploy foundation
 require_deploy litellm
 
 echo "namespace contract ok"

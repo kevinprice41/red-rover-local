@@ -1,4 +1,4 @@
-# Local RBAC. Default REQUIRE_AUTH is false. AUTH=true sets it to true.
+# Local RBAC. Cluster profile verifies JWT and RBAC.
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -51,7 +51,7 @@ spec:
               containerPort: 8080
           env:
             - name: REQUIRE_AUTH
-              value: "false"
+              value: "true"
             - name: ISSUER_URL
               valueFrom:
                 configMapKeyRef:

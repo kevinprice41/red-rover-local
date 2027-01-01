@@ -4,8 +4,8 @@ metadata:
   name: knowledge-storage
   namespace: foundations
 data:
-  clientId: local
-  environmentId: local
+  clientId: acme
+  environmentId: acme-primary
   foundationBucket: red-rover-local-foundation
   productBucket: red-rover-local-products
   projectionsPrefix: documentation/projections/

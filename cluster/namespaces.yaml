@@ -15,10 +15,10 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: local
+  name: acme
   labels:
     red-rover.io/metrics: "true"
-    red-rover.io/client: local
+    red-rover.io/client: acme
     red-rover.io/plane: client-application
     pod-security.kubernetes.io/enforce: restricted
     pod-security.kubernetes.io/audit: restricted
@@ -27,10 +27,10 @@ metadata:
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: local-data
+  name: acme-data
   labels:
     red-rover.io/metrics: "true"
-    red-rover.io/client: local
+    red-rover.io/client: acme
     red-rover.io/plane: client-data
     pod-security.kubernetes.io/enforce: baseline
 ---

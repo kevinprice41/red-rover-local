@@ -1,8 +1,8 @@
 # Red Rover local
 
-Laptop environment for the Red Rover pieces that document, graph, and harness work depend on.
+Laptop environment for local development and verification of the Red Rover applications.
 
-Host Compose runs MinIO and the admin workbench. A k3d cluster named `red-rover` runs ClickHouse, LiteLLM, the document hub, graph processes, harness processes, and observability.
+Host Compose runs MinIO and the admin workbench. A k3d cluster named `red-rover` runs ClickHouse, Keycloak, RBAC, LiteLLM, the document hub, graph processes, harness processes, foundation, and observability. Chart names and versions come from the sibling GitOps catalog.
 
 ## Start here
 
@@ -18,12 +18,12 @@ Host Compose runs MinIO and the admin workbench. A k3d cluster named `red-rover`
 | Path | Contents |
 | --- | --- |
 | [`.docs/`](.docs/) | Current-state implementation documentation |
-| [`scripts/`](scripts/) | Start, stop, status, seed, image import, observability, LiteLLM secret |
-| [`cluster/`](cluster/) | k3d, namespaces, ClickHouse, LiteLLM, hub, observability values |
+| [`scripts/`](scripts/) | Start, stop, status, seed, image import, GitOps chart install, LiteLLM secret |
+| [`cluster/`](cluster/) | k3d, namespaces, ClickHouse, identity database, hub, foundation, RBAC, chart overlays, observability values |
 | [`admin/`](admin/) | Workbench UI and Node proxy |
 | [`docker-compose.yml`](docker-compose.yml) | MinIO, seed, admin |
 
-Sibling checkouts expected next to this repository: `red-rover-hub`, `red-rover-graph`, `red-rover-agent-harness`.
+Sibling checkouts expected next to this repository: `red-rover-hub`, `red-rover-graph`, `red-rover-agent-harness`, `red-rover-rbac`, `red-rover-foundation`, `red-rover-gitops`.
 
 ## Start
 
@@ -33,7 +33,7 @@ Sibling checkouts expected next to this repository: `red-rover-hub`, `red-rover-
 
 Copy `.env.example` to `.env` and add Bedrock, Anthropic, or OpenAI credentials before you expect model steps to succeed.
 
-Open the admin console at http://127.0.0.1:4180.
+Open the foundation admin UI at http://127.0.0.1:8085 and the workbench at http://127.0.0.1:4180. Create Keycloak credentials from [`.docs/setup/keycloak-admin.md`](.docs/setup/keycloak-admin.md).
 
 ## Stop
 

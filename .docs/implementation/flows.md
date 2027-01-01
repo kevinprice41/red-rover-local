@@ -5,6 +5,7 @@
 ```mermaid
 flowchart TB
   Require[require.sh]
+  Catalog[sibling GitOps versions.yaml]
   Compose[Compose minio and admin]
   Seed[minio-seed]
   Cluster[k3d cluster]
@@ -12,30 +13,24 @@ flowchart TB
   Apply[kubectl apply -k cluster]
   Secret[LiteLLM secrets]
   CH[ClickHouse restart and migrate]
-  AuthOn{AUTH=true?}
-  KC[Keycloak 26.8.4 and RBAC]
-  Scale[scale Keycloak and RBAC to 0]
-  OBS[Helm observability]
-  LLM[LiteLLM image]
+  Charts[install-charts.sh]
+  RBAC[rbac image]
   Graph[graph local-build]
   Harness[harness local-build]
   Hub[document-hub image]
+  Found[foundation image]
   Project[projector /project]
   Recompute[runtime /recompute per product]
-  Enable[REQUIRE_AUTH=true on hub gateway harness rbac]
-  Disable[REQUIRE_AUTH=false on hub gateway harness]
+  Ready[foundation /readyz]
+  Enable[REQUIRE_AUTH=true on hub gateway harness]
   Check[check-namespaces.sh]
-  Require --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> AuthOn
-  AuthOn -->|yes| KC --> OBS
-  AuthOn -->|no| Scale --> OBS
-  OBS --> LLM --> Graph --> Harness --> Hub --> Project --> Recompute --> AuthOn2{AUTH=true?}
-  AuthOn2 -->|yes| Enable --> Check
-  AuthOn2 -->|no| Disable --> Check
+  Require --> Catalog --> Compose --> Seed --> Cluster --> DNS --> Apply --> Secret --> CH --> Charts
+  Charts --> RBAC --> Graph --> Harness --> Hub --> Found --> Project --> Recompute --> Ready --> Enable --> Check
 ```
 
-If the cluster exists and host port 3000 is unpublished, `up.sh` deletes and recreates the cluster. If `AUTH=true` and host ports 8088 or 8084 are unpublished, it recreates as well.
+If the cluster exists and host ports 8085, 8088, 8084, or 3000 are unpublished, `up.sh` deletes and recreates the cluster.
 
-Project and recompute run before `REQUIRE_AUTH` is turned on.
+Project and recompute run before `REQUIRE_AUTH` is turned on for hub, gateway, and harness.
 
 ## Teardown
 
@@ -85,11 +80,11 @@ sequenceDiagram
   participant GW as semantic-gateway
   participant LLM as LiteLLM
   UI->>BFF: POST /api/harness/v1/runs
-  alt AUTH=true and AUTH_USER set
+  alt Compose AUTH=true and AUTH_USER set
     BFF->>KC: password grant document-hub
     KC-->>BFF: access token
     BFF->>H: proxy with Bearer
-  else default AUTH=false
+  else Compose AUTH=false
     BFF->>H: proxy with no bearer
   end
   H->>Hub: DOCUMENT_HUB_URL
@@ -99,6 +94,8 @@ sequenceDiagram
 ```
 
 Waiting runs POST `/input` and poll again.
+
+After `up.sh`, harness requires a bearer token. The workbench default Compose `AUTH` is `false`, so a default workbench start sends no token unless the operator sets `AUTH=true`.
 
 ## Attach
 
@@ -115,26 +112,30 @@ sequenceDiagram
   BFF->>Hub: proxy
 ```
 
-The admin proxy path is `/api/hub/...`. Project failures are ignored by the attach path. When `AUTH=true` and credentials are set, the proxy adds the bearer token.
+The admin proxy path is `/api/hub/...`. Project failures are ignored by the attach path. When Compose `AUTH=true` and credentials are set, the proxy adds the bearer token.
 
-## Auth-on grant
+## Workbench grant
 
 ```mermaid
 sequenceDiagram
   participant Admin as admin server
   participant KC as Keycloak
   participant API as hub gateway harness rbac
-  Admin->>Admin: AUTH=true
-  alt AUTH_USER and AUTH_PASSWORD set
+  Admin->>Admin: Compose AUTH
+  alt AUTH=true and AUTH_USER and AUTH_PASSWORD set
     Admin->>KC: grant_type=password client_id=document-hub
     KC-->>Admin: access_token
     Admin->>API: Authorization Bearer
-  else credentials empty
+  else AUTH is not true or credentials empty
     Admin->>API: no bearer token
   end
 ```
 
 Realm import has no users. The operator creates the Keycloak user, then sets `AUTH_USER` and `AUTH_PASSWORD`.
+
+## Foundation sign-in
+
+The foundation UI on host port 8085 uses PKCE against Keycloak public client `foundation`. After sign-in it calls `/v1/me` and the users routes. Add-user needs Secret `foundation-admin` and the service-account roles from the hand-setup manual.
 
 ## Save evaluation
 
@@ -160,4 +161,4 @@ flowchart LR
   Logs --> CA --> CG
 ```
 
-Loki and Tempo store objects in `red-rover-local-telemetry` on host MinIO. LiteLLM writes audit JSON to stdout. The collector agent tails those logs. Analytics logs and traces are sampled at 10 percent. Audit logs are unsampled.
+Loki and Tempo store objects in `red-rover-local-telemetry` on host MinIO. Analytics logs and traces are sampled at 10 percent. Audit logs are unsampled. The live LiteLLM Helm install does not mount the leftover `cluster/inference/audit_callback.py`.
