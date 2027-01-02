@@ -304,7 +304,17 @@
       "directAccessGrantsEnabled": false,
       "serviceAccountsEnabled": true,
       "redirectUris": [],
-      "webOrigins": []
+      "webOrigins": [],
+      "defaultClientScopes": [
+        "web-origins",
+        "service_account",
+        "acr",
+        "roles",
+        "profile",
+        "basic",
+        "email",
+        "kc-admin-api"
+      ]
     },
     {
       "clientId": "grafana",

@@ -107,7 +107,7 @@ Hub ConfigMap: environmentId `acme-primary`, buckets `red-rover-local-foundation
 
 Foundation ConfigMap: clientId `acme`, environmentId `acme-primary`, issuer, public issuer `http://127.0.0.1:8088/realms/red-rover`, JWKS, RBAC URL, Keycloak admin URL.
 
-RBAC ConfigMap: issuer, JWKS, ClickHouse host, `bootstrapAdmins` `user-187`.
+RBAC ConfigMap: issuer, public issuer `http://127.0.0.1:8088/realms/red-rover`, JWKS, ClickHouse host, `bootstrapAdmins` `user-187`.
 
 ## Sibling local profiles
 

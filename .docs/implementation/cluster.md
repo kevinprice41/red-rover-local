@@ -60,13 +60,13 @@ Local chart overlay `cluster/charts/values/keycloak.yaml` sets `http.relativePat
 
 GitOps Service `keycloak` is applied after the chart so cluster DNS stays `keycloak.identity.svc:8080`. The chart Service name is `keycloak-http`.
 
-Realm `red-rover` has `users` `[]`. Public clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, and `foundation` enable direct access grants. Environment claim comes from user attribute `environment`. Confidential client `foundation-admin` has service accounts enabled and no realm-management roles in the import. Confidential client `grafana` has secret `local-grafana-oauth`. Local Grafana generic OAuth stays off.
+Realm `red-rover` has `users` `[]`. Public clients `document-hub`, `semantic-gateway`, `agent-harness`, `rbac`, and `foundation` enable direct access grants. Environment claim comes from user attribute `environment`. Confidential client `foundation-admin` has service accounts enabled, default client scope `kc-admin-api`, and no realm-management roles in the import. Confidential client `grafana` has secret `local-grafana-oauth`. Local Grafana generic OAuth stays off.
 
 Hand setup is [`.docs/setup/keycloak-admin.md`](../setup/keycloak-admin.md).
 
 ## RBAC
 
-`up.sh` builds `red-rover/rbac:local` and applies `cluster/rbac`. Namespace `foundations`. Env `REQUIRE_AUTH=true`. ConfigMap `rbac` sets issuer, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is ClusterIP `8080`. Service `rbac-host` is LoadBalancer `8084`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`. Startup probe waits on `/healthz`. HTTP probes use `timeoutSeconds: 5`.
+`up.sh` builds `red-rover/rbac:local` and applies `cluster/rbac`. Namespace `foundations`. Env `REQUIRE_AUTH=true`. ConfigMap `rbac` sets issuer, public issuer `http://127.0.0.1:8088/realms/red-rover`, JWKS, ClickHouse host, and `bootstrapAdmins` `user-187`. ClickHouse user is `rbac_writer`. Service `rbac` is ClusterIP `8080`. Service `rbac-host` is LoadBalancer `8084`. Cluster DNS is `rbac.foundations.svc:8080`. Readiness `/readyz`. Liveness `/healthz`. Startup probe waits on `/healthz`. HTTP probes use `timeoutSeconds: 5`.
 
 ## Foundation
 
